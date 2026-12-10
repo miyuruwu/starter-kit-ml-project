@@ -17,7 +17,9 @@ productivity regret chỉ tính khi tòa nhà có người.
 | A6 (bản cũ `a6_mid`, "A5 v2") | `a4` / `a6_mid` | 12 scenario 0.01477 | 0.01568 |
 | A6 | `a4` / `a6` (= `a6c_econ`) | 12 scenario 0.01344 | 0.01477 |
 | A6b | `a4` / `a6b` | 12 scenario 0.01320 | **0.01449** |
-| A8 | `a4` / `a8` | 12 scenario 0.01249 | chờ |
+| A8 | `a4` / `a8` | 12 scenario 0.01249 | **0.01415** |
+| A9 | `a4` / `a9` | 12 scenario 0.01232 | **0.01380** (tốt nhất) |
+| A10 | `a4` / `a10` | 12 scenario 0.01139 | 0.01418 (loại) |
 
 dev10 là 10 scenario cố định ([run_ablation.py:119](scripts/run_ablation.py#L119)), chọn từ các scenario PID chạy tệ nhất,
 nên khoảng cách giữa các policy trên local lớn hơn trên Kaggle (PID 0.130 vs 0.068), nhưng thứ hạng khớp.
@@ -406,12 +408,118 @@ Chỉnh luật thêm chỉ còn tối đa khoảng 8%, nên thử hai hướng k
 
 | Hướng | Nội dung | Trạng thái |
 |---|---|---|
-| A | Tối ưu hộp đen 16 tham số của A8 bằng chiến lược tiến hóa, mô phỏng trong vòng lặp ([scripts/optimize_a8.py](scripts/optimize_a8.py)). 6 scenario huấn luyện, 1152 bước, mục tiêu là trung bình tỉ lệ điểm so với A8 | Đang chạy (20 thế hệ, khoảng 14 phút mỗi thế hệ). Thế hệ 0: chưa ứng viên nào thắng baseline (1.0001) |
-| B | Điều khiển dự báo (MPC) với mô hình nhiệt học online; trước hết kiểm sai số dự báo so với "giữ nguyên nhiệt độ" | Chưa bắt đầu |
+| A | Tối ưu hộp đen 16 tham số của A8 bằng chiến lược tiến hóa, mô phỏng trong vòng lặp ([scripts/optimize_a8.py](scripts/optimize_a8.py)). 6 scenario huấn luyện, 1152 bước, mục tiêu là trung bình tỉ lệ điểm so với A8 | Dừng sau 4/20 thế hệ (mỗi thế hệ khoảng 19 phút); đã tạo `a9` (xem dưới) |
+| B | Điều khiển dự báo (MPC) với mô hình nhiệt học online; trước hết kiểm sai số dự báo so với "giữ nguyên nhiệt độ" | Đã kiểm: mô hình đơn giản không thắng persistence; không dựng MPC |
+
+**Kết quả Hướng B (kiểm mô hình dự báo, [scripts/mpc_model_check.py](scripts/mpc_model_check.py)):** mô hình ridge gộp mọi zone, học
+độ đổi nhiệt 1 bước từ chênh nhiệt ngoài trời, damper, reheat, nhiệt độ gió cấp, giờ và số người; huấn luyện 70% đầu, dự báo 30% sau
+với lệnh điều khiển thật của tương lai (điều kiện thuận lợi nhất cho MPC). Sai số tuyệt đối trung bình (K):
+
+| Scenario | 1 bước: mô hình | 1 bước: giữ nguyên | 1 giờ: mô hình | 1 giờ: giữ nguyên |
+|---|---:|---:|---:|---:|
+| fairbanks_1 | 0.1329 | 0.1242 | 0.5472 | 0.3751 |
+| phoenix_5 | 0.0235 | 0.0129 | 0.2056 | 0.0735 |
+| denver_8 | 0.0499 | 0.0493 | 0.2775 | 0.2739 |
+
+Mô hình **không thắng** persistence ở cả 3 scenario, lệch xa ở dự báo 1 giờ. Theo quy tắc đặt trước, **không dựng MPC**.
+Lưu ý giới hạn: đây là mô hình tuyến tính gộp đơn giản, dữ liệu lấy từ chính policy a9 (đầu vào bị điều khiển vòng kín nên tương quan mạnh).
+Kết luận chỉ áp cho mô hình này, chưa loại trừ mô hình theo từng zone hoặc nhận dạng hệ thống có kích thích riêng.
 
 Baseline A8 trên 6 scenario huấn luyện (1152 bước): fairbanks_1 0.05109, fairbanks_2 0.03218, phoenix_5 0.01624,
 denver_8 0.00975, atlanta_8 0.00952, singapore_4 0.0068, trung bình 0.02093.
-Kết quả cuối (nếu có) phải kiểm lại trên các scenario còn lại và holdout trước khi nộp.
+**Kết quả Hướng A (dừng sau 4 thế hệ, `best_f` 0.9832 trên tập huấn luyện):** biến thể `a9` = a8 với 11 tham số
+đã tối ưu (`alpha_ahu` 0.11, `setback_k` 8.2, `water_reset_min_k` 315, `os_rate_init` 1.07, `kp` 0.46, `comfort_margin_k` 0.23,
+`sat_cool_high_k` 290.8, `pressure_up/down_pa` 87/34.6, `os_margin_h` 0.3, `ki` 0.048, `setback_hi_max_k` 298.6).
+Kiểm trên 12 scenario, 1 tuần: **0.01232 so với a8 0.01249 (−1.4%), tốt hơn ở 12/12**, không scenario nào tệ hơn.
+
+| Scenario | a8 | a9 | Chênh |
+|---|---:|---:|---:|
+| fairbanks_1 | 0.06862 | 0.06841 | −0.3% |
+| fairbanks_2 | 0.02396 | 0.02372 | −1.0% |
+| fairbanks_4 | 0.00193 | 0.00191 | −1.0% |
+| phoenix_5 | 0.01663 | 0.01606 | −3.4% |
+| singapore_8 | 0.00841 | 0.00814 | −3.2% |
+| singapore_4 | 0.00684 | 0.00646 | −5.6% |
+| denver_7 | 0.00231 | 0.00222 | −3.9% |
+| atlanta_2 | 0.00144 | 0.00137 | −4.9% |
+
+Insight rút ra:
+1. Tham số của a8 gần tối ưu: 4 thế hệ chỉ thêm khoảng 1.7% trên tập huấn luyện và 1.4% trên 12 scenario. Kỳ vọng Kaggle thấp hơn nữa
+   (a8 local −5.3% so với a6b nhưng Kaggle chỉ −2.3%; tức chuyển được khoảng một nửa).
+2. Cải thiện tập trung ở khí hậu ấm/ôn hòa (−3% đến −6%); Fairbanks gần như không đổi (−0.3% đến −1%) dù chiếm phần lớn điểm.
+3. Thông số nước nóng `water_reset_min_k` chạm cận dưới 315 K của khoảng tìm kiếm; có thể thử thấp hơn.
+4. Cấu trúc điểm ở fairbanks_1 (0.068): CO2 ≈ 0.036, năng lượng ≈ 0.016, comfort ≈ 0.016. CO2 và năng lượng cùng đến từ gas,
+   nên đánh riêng CO2 không có thêm đòn bẩy. Gas lúc trống người 115 kW so với 75 kW lúc có người (đo trên a6b), phần lớn là
+   tổn thất vỏ nhà ở -26 °C; setback sâu hơn chỉ giảm khoảng 2.5% hiệu nhiệt trong-ngoài, và hồi nhiệt đã ở mức tối đa.
+5. Để tổng xuống dưới 0.01, fairbanks_1 cần khoảng 0.045 (gas giảm khoảng 40%); chưa thấy cách làm được mà không để
+   tòa nhà lạnh khi có người. Ước tính sàn vật lý của cấu trúc hiện tại khoảng 0.0115 local.
+
+### 6.11. Hướng C cho A10: sàn nhiệt đêm sâu hơn và các đòn bẩy tiếp theo
+
+Ước tính "sàn vật lý ~0.0115" ở Mục 6.10 chỉ đúng cho cấu trúc điều khiển cũ, không phải giới hạn thật: kết quả đo bên dưới
+cho thấy vẫn còn dư địa lớn ở Fairbanks. Hướng C thử 5 đòn bẩy, mỗi cái cài sau một cờ riêng.
+
+Các đòn bẩy, đối chiếu với controller của ta:
+
+| # | Đòn bẩy | Tham số/chỗ trong code | Trạng thái |
+|---|---|---|---|
+| 1 | Hạ sàn nhiệt đêm xuống 262–278 K (ngừng sưởi tòa nhà trống) | `setback_k` | **Có bằng chứng** (bảng dưới) |
+| 2 | Nhiệt độ nước nóng theo chi phí bơm so với tổn thất bể, sàn ngoài giờ thấp | `water_reset_min_k` (a9 chạm cận 315 K) | Đã đo: không có tác dụng |
+| 3 | Khởi động muộn theo từng nhóm AHU, theo lượng nhiệt đã tích | `os_per_ahu` (mới) | Đã đo: loại |
+| 4 | Lề comfort theo kích thước zone | `comfort_margin_k` cố định | Chưa cài (chưa có kích thước zone trong observation) |
+| 5 | Nhả ngày trống: ngày có lịch nhưng không ai đến thì về chế độ setback | `empty_day_steps` (mới) | Đã đo: không đáng kể |
+
+**Kết quả đòn bẩy 1** (a9, 1 tuần, `setback_k` thay đổi, sàn = 294 K − setback):
+
+| setback (sàn) | fairbanks_1 | fairbanks_2 |
+|---|---:|---:|
+| 8.2 K (286 K, a9) | 0.06841 | 0.02372 |
+| 12 K (282 K) | 0.06483 (−5.2%) | 0.02272 (−4.2%) |
+| 16 K (278 K) | 0.06170 (−9.8%) | 0.02206 (−7.0%) |
+| 20 K (274 K) | **0.05954 (−13.0%)** | **0.02174 (−8.3%)** |
+
+Điểm cải thiện chưa bão hòa ở 20 K. Cả CO2 lẫn năng lượng cùng giảm (fairbanks_1: CO2 0.181 sang 0.149, năng lượng 0.082 sang 0.067),
+còn phạt comfort tăng nhẹ (0.0262 sang 0.0274).
+
+Insight rút ra:
+1. Ghi nhận sai trước đó: kết luận "setback sâu hơn gần như không tiết kiệm vì hiệu nhiệt trong-ngoài vốn đã lớn" (Mục 6.10) là sai.
+   Tôi chỉ tính tổn thất vỏ nhà; tắt sưởi lâu hơn còn cắt phần làm ấm gió ngoài trời (`temper`), vốn chiếm khoảng một nửa gas lúc trống người.
+2. Lần thử sàn 286 K ở Mục 6.3 tệ hơn vì lúc đó chưa có optimal start. Với optimal start, sàn sâu có lợi.
+3. Giới hạn tìm kiếm của optimizer (`setback_k` tối đa 14) đã che mất vùng này: Hướng A tối ưu trong một khoảng đã hẹp.
+   Bài học: khi một tham số đứng ở cận hoặc cận bị đặt theo trực giác thì phải kiểm lại cận trước khi tin vào "đã tối ưu".
+4. Quét tiếp 24/30/36 K cho thấy lợi ích bão hòa quanh 20 K: fairbanks_1 0.05839 (24 K), 0.05790 (30 và 36 K);
+   fairbanks_2 0.02166 và denver_8 0.00752 không đổi từ 24 K trở lên.
+
+**Kết quả `a10` (a9 + `setback_k` 20 K): bị loại.**
+
+| | a9 | a10 | Thay đổi |
+|---|---:|---:|---:|
+| Local, 12 scenario | 0.01232 | 0.01139 | −7.5% |
+| Kaggle | **0.01380** | 0.01418 | +2.8% (tệ hơn) |
+
+Trên local, a10 tốt hơn ở fairbanks_1 (−13.0%), fairbanks_2 (−8.4%), denver_8 (−3.7%); các scenario còn lại gần như không đổi.
+Đổi lại, phạt năng suất tăng: fairbanks_1 0.0262 sang 0.0274, fairbanks_2 0.0066 sang 0.0088 (+33%), denver_8 0.00185 sang 0.00204.
+
+Bài học:
+- Dự đoán "Kaggle lấy được khoảng một nửa cải thiện local" không đúng với loại thay đổi này: dấu bị đảo.
+- Giả thuyết (chưa kiểm chứng): tòa nhà trên Kaggle sưởi lại chậm hơn hoặc được lợi gas ít hơn, nên phạt comfort lớn hơn phần tiết kiệm.
+- Cải thiện local dồn vào vài scenario Fairbanks và đổi comfort lấy năng lượng thì không đủ để tin.
+  Đòn bẩy tiếp theo chỉ được chọn khi giảm năng lượng mà không làm phạt năng suất tăng.
+
+Cách thử các đòn bẩy còn lại: mỗi cái bật riêng trên nền a9, đo trên 6 scenario cố định, rồi mới gộp những cái có lợi và loại từng cái một (leave-one-out).
+Lý do: bản `a6_mid` gộp nhiều thay đổi từng tệ hơn A5 trên Kaggle (0.01568), chỉ khi tách ra mới thấy cái nào có lợi.
+
+Biến thể thử nghiệm trong code: `a11_w305`, `a11_w295` (sàn nhiệt độ nước), `a12_ahu` (optimal start theo từng AHU), `a13_hol` (nhả ngày trống sau 24 bước = 2 giờ).
+
+**Kết quả đòn bẩy 2, 3, 5** (mỗi cái bật riêng trên a9, 6 scenario, 1 tuần; mốc a9 = 0.02164):
+
+| Biến thể | Điểm | Thay đổi | Ghi chú |
+|---|---:|---:|---|
+| `a11_w295` | 0.02162 | −0.1% | mọi scenario đổi dưới 0.5% |
+| `a12_ahu` | 0.02197 | +1.5% | fairbanks_1 +3.9% (phạt năng suất 0.0262 sang 0.0318); fairbanks_2 −2.5% |
+| `a13_hol` | 0.02169 | +0.2% | denver_8 −4.0%, fairbanks_1 +0.9% (phạt năng suất tăng) |
+
+Không đòn bẩy nào đủ lợi để gộp hay nộp. Bản tốt nhất vẫn là a9 (Kaggle 0.01380).
 
 ## 7. Quy tắc khi thử hướng mới
 

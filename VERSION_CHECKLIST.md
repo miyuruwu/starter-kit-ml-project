@@ -141,10 +141,21 @@ Tên A3/A4/A5 trong bảng là các bản đã nộp thực tế (khác kế ho�
 | A6 | **0.01477** (Kaggle, `a4`/`a6` = A5 + `oat_fix`; −0.8% so với A5); 12 scenario local 0.01344 vs A5 0.01368 (−1.7%) | | | | 12 scenario phân tầng, 1 tuần | `a6-kit.zip` bản build lại (economizer hoạt động), base 422ad8d (dirty) | DONE. Bản `a6-kit.zip` cũ (`a6_mid`, nộp tên "A5 v2") = 0.01568 (+5.3%) |
 | A6b | **0.01449** (Kaggle, `a4`/`a6b`; −2.7% so với A5); 12 scenario local 0.01320 vs A5 0.01368 (−3.5%), không scenario nào tệ hơn A5 > 2% | | | | 12 scenario phân tầng, 1 tuần | `a6b-kit.zip` (`a4`/`a6b` = A5 + sửa đọc nhiệt độ ngoài trời + setback phía sưởi 8 K với optimal start, trần 298 K, nước nóng theo nhu cầu), base 422ad8d (dirty) | DONE; tốt nhất hiện tại |
 | A7 | không nộp: nới trần làm mát lúc trống lên 302 K kèm optimal start làm mát → phoenix_5 +48%, singapore_4 +41% so với a6b (năng lượng tăng, không chỉ phạt năng suất) | | | | 12 scenario (lượt dừng giữa chừng, 24/36 lượt) | `a4_policy.py` biến thể `a7_*` | REJECTED |
-| A8 | chờ Kaggle; 12 scenario local **0.01249** vs a6b 0.01320 (−5.3%), vs A5 0.01368 (−8.7%), tốt hơn a6b ở 12/12 | | | | 12 scenario phân tầng, 1 tuần | `a8-kit.zip` (`a4`/`a8` = a6b + không hồi nhiệt trước sáng thứ Bảy, Chủ Nhật), base 422ad8d (dirty) | READY |
+| A8 | **Kaggle 0.01415** (người dùng báo; tốt hơn a6b 0.01449, −2.3%); 12 scenario local **0.01249** vs a6b 0.01320 (−5.3%), vs A5 0.01368 (−8.7%), tốt hơn a6b ở 12/12 | | | | 12 scenario phân tầng, 1 tuần | `a8-kit.zip` (`a4`/`a8` = a6b + không hồi nhiệt trước sáng thứ Bảy, Chủ Nhật), base 422ad8d (dirty) | DONE (Kaggle 0.01415) |
 
 ## Hướng A/B sau A8 (thử nghiệm, chưa là version nộp)
 
-- Hướng A: tối ưu hộp đen tham số A8 (`scripts/optimize_a8.py`, log `results/opt/`). Đang chạy; thế hệ 0 chưa thắng baseline. **Trạng thái:** `RUNNING`.
-- Hướng B: MPC với mô hình nhiệt học online, cần qua bước kiểm sai số dự báo so với persistence. **Trạng thái:** `NOT STARTED`.
-- A8: vẫn chờ điểm Kaggle từ người dùng.
+- Hướng A: tối ưu hộp đen tham số A8 (`scripts/optimize_a8.py`). Dừng sau 4 thế hệ, tạo `a9`: 12 scenario local 0.01232 vs a8 0.01249 (−1.4%), tốt hơn 12/12. Kit `a9-kit.zip` (`a4`/`a9`), **Kaggle 0.01380** (tốt nhất hiện tại). **Trạng thái:** `DONE`.
+- Hướng B: MPC với mô hình nhiệt học online, cần qua bước kiểm sai số dự báo so với persistence. Kết quả: mô hình ridge không thắng persistence (1 giờ: fairbanks_1 0.547 vs 0.375 K). Không dựng MPC. **Trạng thái:** `REJECTED`.
+- A8: Kaggle 0.01415.
+
+## A10 — Hướng C: sàn nhiệt đêm sâu hơn
+
+- [x] Đo `setback_k` 12–36 K: lợi ích bão hòa quanh 20 K.
+- [x] Kiểm 12 scenario: `a10` (a9 + 20 K) 0.01139 vs a9 0.01232 (−7.5%), không scenario nào tệ hơn quá 2%.
+- [x] Dựng `a10-kit.zip`, nộp Kaggle: **0.01418**, tệ hơn a9 (0.01380). **Trạng thái:** `REJECTED`.
+
+## A11–A13 — từng đòn bẩy trên nền a9
+
+- [x] Đo trên 6 scenario (mốc a9 0.02164): `a11_w295` −0.1%, `a12_ahu` +1.5%, `a13_hol` +0.2%.
+- [x] Không đòn bẩy nào đủ lợi để gộp. **Trạng thái:** `REJECTED`.
