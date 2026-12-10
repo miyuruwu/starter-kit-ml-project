@@ -16,6 +16,8 @@ Pick the submission with two constants:
   ``a6b`` = A6b submission (a6 + 8 K heating-side setback with optimal start,
   cooling edge kept at 298 K, hot water 330-350 K by demand).
   ``a8`` = A8 submission (a6b + no recovery before weekend mornings).
+  ``a9`` = A8 with 11 parameters tuned by evolution strategy (scripts/optimize_a8.py).
+  ``a10`` = A9 with the overnight setback floor deepened to 20 K.
 
 ``SUBMISSION_VARIANT`` names an entry of that policy's ``*_VARIANTS`` table.
 Rebuild the Kaggle zip afterwards with ``python scripts/build_a3_kit.py``.
@@ -25,7 +27,7 @@ from smart_buildings.baselines.a3_policy import A3_VARIANTS, A3Policy
 from smart_buildings.baselines.a4_policy import A4_VARIANTS, A4Policy
 
 SUBMISSION_POLICY = "a4"
-SUBMISSION_VARIANT = "a8"
+SUBMISSION_VARIANT = "a10"
 
 _POLICIES = {"a3": (A3Policy, A3_VARIANTS), "a4": (A4Policy, A4_VARIANTS)}
 _BASE, _VARIANTS = _POLICIES[SUBMISSION_POLICY]
