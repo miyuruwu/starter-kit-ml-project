@@ -93,6 +93,8 @@ class A4Policy:
         os_cool: bool = False,
         os_cool_rate_init: float = 1.0,
         os_skip_weekend: bool = False,
+        empty_day_steps: int | None = None,
+        os_per_ahu: bool = False,
         water_reset_min_out_k: float | None = None,
         heat_respond_max_out_k: float | None = None,
     ) -> None:
@@ -153,6 +155,16 @@ class A4Policy:
         self.os_cool = bool(os_cool)
         # Mon=0..Sun=6 from dow features (verified: comfort only on days 0-4).
         self.os_skip_weekend = bool(os_skip_weekend)
+        # Empty-day release: on a scheduled day where nobody has shown up for this many
+        # steps of the scheduled window, fall back to the setback band (holidays).
+        self.empty_day_steps = None if empty_day_steps is None else int(empty_day_steps)
+        # Per-AHU optimal start: each air handler decides its own recovery time from its
+        # own coldest zone and its own learned warm-up rate.
+        self.os_per_ahu = bool(os_per_ahu)
+        self._release = False
+        self._day_prev_hour: float | None = None
+        self._day_seen_occ = False
+        self._day_empty_steps = 0
         # Cold-climate guards: demand-based hot water only when outside is at
         # least this warm; heat_respond only when outside is colder than this.
         self.water_reset_min_out = None if water_reset_min_out_k is None else float(water_reset_min_out_k)
@@ -205,6 +217,8 @@ class A4Policy:
         n_zones = sum(len(a["zones"]) for a in self.ahus)
         self.i_heat = np.zeros(n_zones)
         self.i_cool = np.zeros(n_zones)
+        self._os_rate_a = [self.os_rate] * len(self.ahus)
+        self._os_prev_a: list[tuple[float, float] | None] = [None] * len(self.ahus)
         self.pressure = [self.p_min] * len(self.ahus)
         self.hold = [0] * len(self.ahus)
         self.water_hold = 0
@@ -235,7 +249,7 @@ class A4Policy:
     def _flag(self, obs, idx) -> bool:
         return idx is not None and float(obs[idx]) >= 0.5
 
-    def _band(self, obs) -> tuple[str, tuple[float, float]]:
+    def _band(self, obs, ahu: int | None = None) -> tuple[str, tuple[float, float]]:
         lo, hi = self.comfort
         setback = False
         if self.band_policy != "comfort_always":
@@ -245,8 +259,12 @@ class A4Policy:
             occupied = self.occ_idx is not None and float(obs[self.occ_idx]) > 0.005
             if self.band_policy == "occupancy" and occupied:
                 setback = False
+        if self.empty_day_steps is not None and not setback:
+            if ahu in (None, 0):
+                self._release = self._empty_day_release(obs)
+            setback = self._release
         if self.optimal_start:
-            setback = self._optimal_start(obs, setback, lo, hi)
+            setback = self._optimal_start(obs, setback, lo, hi, ahu)
         if setback and self.precondition_h > 0:
             hour = self._hour(obs)
             if hour is not None and (self.morning_h - hour) % 24.0 <= self.precondition_h:
@@ -269,15 +287,34 @@ class A4Policy:
         mid = 0.5 * (lo + hi)
         return mode, (mid, mid)
 
-    def _coldest_zone(self, obs) -> float | None:
-        temps = [self.map._denormalize_zone_temp(float(obs[o])) for a in self.ahus for o, _, _ in a["zones"]]
+    def _empty_day_release(self, obs) -> bool:
+        """True while a scheduled day has stayed empty long enough to be treated as a holiday."""
+        hour = self._hour(obs)
+        if hour is None:
+            return False
+        if self._day_prev_hour is not None and hour < self._day_prev_hour:  # new day
+            self._day_seen_occ, self._day_empty_steps = False, 0
+        self._day_prev_hour = hour
+        if self._flag(obs, self.now_idx):  # inside the scheduled window
+            if self.occ_idx is not None and float(obs[self.occ_idx]) > 0.005:
+                self._day_seen_occ = True
+            elif not self._day_seen_occ:
+                self._day_empty_steps += 1
+        return (not self._day_seen_occ) and self._day_empty_steps >= self.empty_day_steps
+
+    def _coldest_zone(self, obs, ahu: int | None = None) -> float | None:
+        groups = self.ahus if ahu is None else [self.ahus[ahu]]
+        temps = [self.map._denormalize_zone_temp(float(obs[o])) for a in groups for o, _, _ in a["zones"]]
         return min(temps) if temps else None
 
     def _hottest_zone(self, obs) -> float | None:
         temps = [self.map._denormalize_zone_temp(float(obs[o])) for a in self.ahus for o, _, _ in a["zones"]]
         return max(temps) if temps else None
 
-    def _optimal_start(self, obs, setback: bool, comfort_lo: float, comfort_hi: float) -> bool:
+    def _optimal_start(self, obs, setback: bool, comfort_lo: float, comfort_hi: float,
+                       ahu: int | None = None) -> bool:
+        if ahu is not None and self.os_per_ahu:
+            return self._optimal_start_ahu(obs, setback, comfort_lo, ahu)
         hour, t_min = self._hour(obs), self._coldest_zone(obs)
         if hour is None or t_min is None:
             return setback
@@ -302,6 +339,33 @@ class A4Policy:
             if t_min < target - 0.2:
                 self._os_prev = (hour, t_min)
             return False  # start recovery now
+        return True
+
+    def _optimal_start_ahu(self, obs, setback: bool, comfort_lo: float, ahu: int) -> bool:
+        """Heating-side optimal start for one air handler (own zones, own warm-up rate)."""
+        hour, t_min = self._hour(obs), self._coldest_zone(obs, ahu)
+        if hour is None or t_min is None:
+            return setback
+        target = comfort_lo + self.margin
+        prev = self._os_prev_a[ahu]
+        if prev is not None:
+            h0, t0 = prev
+            dt = (hour - h0) % 24.0
+            if 0.0 < dt < 0.5:
+                self._os_rate_a[ahu] = float(np.clip(
+                    0.9 * self._os_rate_a[ahu] + 0.1 * (t_min - t0) / dt, 0.3, 6.0))
+        self._os_prev_a[ahu] = None
+        if not setback:
+            if t_min < target - 0.2:
+                self._os_prev_a[ahu] = (hour, t_min)
+            return setback
+        need_h = max(0.0, target - t_min) / self._os_rate_a[ahu] + self.os_margin_h
+        if self.os_skip_weekend and not self._workday_ahead(obs, hour):
+            return True
+        if (self.morning_h - hour) % 24.0 <= need_h:
+            if t_min < target - 0.2:
+                self._os_prev_a[ahu] = (hour, t_min)
+            return False
         return True
 
     def _cool_need_h(self, obs, hour: float, setback: bool, comfort_hi: float) -> float:
@@ -351,7 +415,12 @@ class A4Policy:
 
     # ------------------------------------------------------------------ action
     def get_action(self, obs: np.ndarray) -> dict[str, Any]:
-        mode, (lo_t, hi_t) = self._band(obs)
+        if self.os_per_ahu:
+            bands = [self._band(obs, ahu=k) for k in range(len(self.ahus))]
+            mode, (lo_t, hi_t) = bands[0]
+        else:
+            bands = None
+            mode, (lo_t, hi_t) = self._band(obs)
         self._mode_counts[mode] = self._mode_counts.get(mode, 0) + 1
 
         cont = np.zeros(self.n_cont, dtype=np.float64)
@@ -361,6 +430,8 @@ class A4Policy:
         heat_all = 0.0
         z = 0
         for i, ahu in enumerate(self.ahus):
+            if bands is not None:
+                lo_t, hi_t = bands[i][1]
             max_cool = 0.0
             max_heat = 0.0
             saturated = 0
@@ -624,3 +695,21 @@ A4_VARIANTS.update({
 # worse (hresp fairbanks_2 +120 %), hdmax03 worse (heating is airflow-limited),
 # csat -0.6 % but +2.3 % on denver_7 and phoenix_1.
 A4_VARIANTS["a8"] = dict(A4_VARIANTS["a8_wkend"])
+# a9: a8 with 11 parameters tuned by scripts/optimize_a8.py (evolution strategy, 4 generations,
+# 6 training scenarios; see A3_A4_A5_INSIGHTS.md Muc 6.10). Values rounded from the optimiser output.
+A4_VARIANTS["a9"] = dict(
+    A4_VARIANTS["a8"],
+    alpha_ahu=0.11, setback_k=8.2, setback_hi_max_k=298.6, water_reset_min_k=315.0,
+    os_margin_h=0.3, os_rate_init=1.07, kp=0.46, ki=0.048, comfort_margin_k=0.23,
+    sat_cool_high_k=290.8, pressure_up_pa=87.0, pressure_down_pa=34.6,
+)
+
+# a10 candidates (Direction C; each switch is tested alone before combining).
+A4_VARIANTS["a10_sb20"] = dict(A4_VARIANTS["a9"], setback_k=20.0)             # deeper overnight floor
+A4_VARIANTS["a13_hol"] = dict(A4_VARIANTS["a9"], empty_day_steps=24)          # empty-day release (2 h)
+A4_VARIANTS["a11_w305"] = dict(A4_VARIANTS["a9"], water_reset_min_k=305.0)    # lower demand-based water floor
+A4_VARIANTS["a11_w295"] = dict(A4_VARIANTS["a9"], water_reset_min_k=295.0)
+A4_VARIANTS["a12_ahu"] = dict(A4_VARIANTS["a9"], os_per_ahu=True)             # per-AHU optimal start
+
+# A10: a9 plus the deeper overnight floor (setback saturates near 20 K; see 6.11).
+A4_VARIANTS["a10"] = dict(A4_VARIANTS["a9"], setback_k=20.0)

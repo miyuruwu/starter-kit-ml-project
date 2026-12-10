@@ -217,6 +217,21 @@ class A4PolicyTest(unittest.TestCase):
         self.assertLess(float(small), float(big))
         self.assertAlmostEqual(float(big), 1.0, places=5)  # full demand -> 350 K
 
+    def test_empty_day_release_falls_back_to_setback(self):
+        empty = _obs(t1=290.0, t2=290.0)
+        empty[9] = 0.0  # nobody in the building on a scheduled day
+        p = _policy(band_policy="occupancy", setback_k=8.0, empty_day_steps=3, ki=0.0)
+        heats = [_frac(p.get_action(empty)["continuous_action"][R1]) for _ in range(5)]
+        self.assertGreater(heats[0], 0.0)   # still treated as a working day
+        self.assertEqual(heats[-1], 0.0)    # released: 290 K is inside the setback band
+        q = _policy(band_policy="occupancy", setback_k=8.0, empty_day_steps=3, ki=0.0)
+        for _ in range(2):
+            q.get_action(empty)
+        arrived = _obs(t1=290.0, t2=290.0)  # someone shows up before the release
+        for _ in range(4):
+            r = q.get_action(arrived)["continuous_action"][R1]
+        self.assertGreater(_frac(r), 0.0)   # comfort band kept for the whole day
+
     def test_action_contract_for_all_variants(self):
         rng = np.random.default_rng(0)
         for name, kw in A4_VARIANTS.items():
