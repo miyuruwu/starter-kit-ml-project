@@ -8,10 +8,12 @@ Thermal Occupancy Sensing) và mở rộng 4 cải tiến hướng tới tập k
    - Loại bỏ nhanh các điểm vận hành không tối ưu theo chế độ thuần sưởi / thuần làm mát.
 2. Phân vùng 3 chế độ khí hậu (`cold` / `mild` / `hot`) dựa trên EMA 24 giờ của
    nhiệt độ ngoài trời kèm vùng trễ (hysteresis):
-   - Giữ `LEAD_HOURS_PER_K = 0.0` đồng nhất (tránh bật AHU quá sớm làm tăng điện/carbon).
-   - Giữ biên setback & thả phòng trống sâu trên cả 3 vùng khí hậu.
-   - Nhánh `cold` hạ `ELECTRIC_WEIGHT` & `COMFORT_W_PER_K` để ưu tiên giảm tải sưởi/carbon.
-   - Nhánh `hot` tăng `ELECTRIC_WEIGHT`, hạ `LEAD_MIN_HOURS` & nước nóng để cắt điện làm mát.
+   - Nhánh `mild`: giữ bộ 23 hằng số CMA-ES đầy đủ độ chính xác (`LEAD_HOURS_PER_K = 0.0`).
+   - Nhánh `cold` (`< -16 C`): giữ nguyên 19/23 hằng số `mild`, chỉ khôi phục 4 hằng số
+     khởi động sớm (`LEAD_HOURS_PER_K = 0.11`, `LEAD_BASE_HOURS = 0.20`, `LEAD_MIN_HOURS = 0.50`,
+     `LEAD_MAX_HOURS = 3.0`) để bảo vệ comfort trên tòa nhà lớn và mùa đông sâu.
+   - Nhánh `hot` (`> 22 C`): giữ nguyên `COMFORT_W_PER_K / ELECTRIC_WEIGHT` và `LEAD_*`
+     của `mild` để tránh đánh đổi comfort, chỉ nâng `MARGIN_SIGMA` và nới setback/release phía nóng.
 3. Giải mã bền vững cả nhiệt độ ngoài trời (kelvin thô / chuẩn hóa) lẫn số người
    `num_occupants` (số đếm thô, tỷ lệ `n/125`, hoặc chuẩn hóa `(n-125)/126`),
    hỗ trợ bỏ qua khởi động sớm cuối tuần (`skip_weekend`) và chi phí bơm nước nóng.
@@ -61,118 +63,75 @@ TUNABLE_PARAMS: tuple[str, ...] = (
     "ZONE_J_PER_M2K",
 )
 
-# Cấu hình cơ sở `mild`: giữ nguyên LEAD_HOURS_PER_K = 0.0 và biên setback sâu đã chứng minh
-# đạt điểm tốt nhất trên dev10 & atlanta_2.
+# Cấu hình cơ sở `mild`: giữ nguyên bộ 23 hằng số CMA-ES đầy đủ độ chính xác
+# (`LEAD_HOURS_PER_K = 0.0`, biên setback & thả phòng trống sâu).
 _MILD_DEFAULTS: dict[str, float] = {
     "BASE_MARGIN": 0.0,
-    "COMFORT_W_PER_K": 34146.45,
-    "DISTURBANCE_RATE": 0.8471,
-    "ELECTRIC_WEIGHT": 2.2324,
+    "COMFORT_W_PER_K": 34146.45207138393,
+    "DISTURBANCE_RATE": 0.8470960704817884,
+    "ELECTRIC_WEIGHT": 2.2324403158352517,
     "EMPTY_CONFIRM_HOURS": 0.25,
-    "GAIN_RATE": 0.0434,
-    "GAIN_STEP_W_PER_M2": 6.2900,
-    "HOT_WATER_ACTIVE": 319.85,
+    "GAIN_RATE": 0.043431718316063114,
+    "GAIN_STEP_W_PER_M2": 6.289992966766509,
+    "HOT_WATER_ACTIVE": 319.85197276668424,
     "HOT_WATER_BOOST": 350.0,
-    "HOT_WATER_IDLE": 313.51,
-    "LEAD_BASE_HOURS": 0.1378,
+    "HOT_WATER_IDLE": 313.5136189691242,
+    "LEAD_BASE_HOURS": 0.13784002531625686,
     "LEAD_HOURS_PER_K": 0.0,
-    "LEAD_MAX_HOURS": 4.1279,
-    "LEAD_MIN_HOURS": 0.7458,
-    "MARGIN_SIGMA": 1.3727,
-    "MASS_RATE": 0.0260,
-    "MASS_W_PER_M2K": 12.4694,
-    "MAX_MARGIN": 0.3661,
-    "OCC_RELEASE_COLD": 7.1495,
-    "OCC_RELEASE_WARM": 10.4640,
-    "SETBACK_COLD": 13.1961,
-    "SETBACK_WARM": 12.4144,
-    "ZONE_J_PER_M2K": 3892.27,
+    "LEAD_MAX_HOURS": 4.127870798703885,
+    "LEAD_MIN_HOURS": 0.7457654240881219,
+    "MARGIN_SIGMA": 1.3727398620470603,
+    "MASS_RATE": 0.025952373733113678,
+    "MASS_W_PER_M2K": 12.469445627915878,
+    "MAX_MARGIN": 0.36608535682345944,
+    "OCC_RELEASE_COLD": 7.1495120412468705,
+    "OCC_RELEASE_WARM": 10.46399271245116,
+    "SETBACK_COLD": 13.196069061652349,
+    "SETBACK_WARM": 12.41439924287902,
+    "ZONE_J_PER_M2K": 3892.270160151098,
 }
 
-_MILD_REGIME: dict[str, float] = {
-    "BASE_MARGIN": 0.0,
-    "COMFORT_W_PER_K": 34146.45,
-    "DISTURBANCE_RATE": 0.8471,
-    "ELECTRIC_WEIGHT": 2.2324,
-    "EMPTY_CONFIRM_HOURS": 0.25,
-    "GAIN_RATE": 0.0434,
-    "GAIN_STEP_W_PER_M2": 6.29,
-    "HOT_WATER_ACTIVE": 319.85,
-    "HOT_WATER_BOOST": 350.0,
-    "HOT_WATER_IDLE": 313.51,
-    "LEAD_BASE_HOURS": 0.1378,
-    "LEAD_HOURS_PER_K": 0.0,
-    "LEAD_MAX_HOURS": 4.1279,
-    "LEAD_MIN_HOURS": 0.7458,
-    "MARGIN_SIGMA": 1.3727,
-    "MASS_RATE": 0.026,
-    "MASS_W_PER_M2K": 12.4694,
-    "MAX_MARGIN": 0.3661,
-    "OCC_RELEASE_COLD": 7.1495,
-    "OCC_RELEASE_WARM": 10.464,
-    "SETBACK_COLD": 13.1961,
-    "SETBACK_WARM": 12.4144,
-    "ZONE_J_PER_M2K": 3892.27,
+# Nhánh `cold` (EMA 24h < -16 C): giữ nguyên 19/23 hằng số `mild`, chỉ khôi phục
+# 4 hằng số khởi động sớm (LEAD_*) để bảo vệ comfort trên tòa nhà lớn/mùa đông sâu.
+_COLD_REGIME: dict[str, float] = {
+    **_MILD_DEFAULTS,
+    "LEAD_BASE_HOURS": 0.2,
+    "LEAD_HOURS_PER_K": 0.11,
+    "LEAD_MAX_HOURS": 3.0,
+    "LEAD_MIN_HOURS": 0.5,
 }
 
-_HOT_REGIME: dict[str, float] = {
-    "BASE_MARGIN": 0.0,
+# Nhánh `hot` an toàn (EMA 24h > 22 C): giữ nguyên COMFORT_W_PER_K / ELECTRIC_WEIGHT
+# và LEAD_* của `mild` để tránh đánh đổi comfort trên tòa nhà tải lạnh lớn,
+# chỉ tăng biên an toàn MARGIN_SIGMA và nới setback/release phía nóng.
+_HOT_SAFE_REGIME: dict[str, float] = {
+    **_MILD_DEFAULTS,
+    "MARGIN_SIGMA": 1.8506,
+    "OCC_RELEASE_WARM": 12.6609,
+    "SETBACK_WARM": 14.6534,
+}
+
+# Nhánh `hot` Optuna cũ (giữ lại cho ablation đối chứng `hbd:hot_optuna`).
+_HOT_OPTUNA_REGIME: dict[str, float] = {
+    **_MILD_DEFAULTS,
     "COMFORT_W_PER_K": 22240.9721,
-    "DISTURBANCE_RATE": 0.8471,
     "ELECTRIC_WEIGHT": 3.8892,
-    "EMPTY_CONFIRM_HOURS": 0.25,
-    "GAIN_RATE": 0.0434,
-    "GAIN_STEP_W_PER_M2": 6.29,
     "HOT_WATER_ACTIVE": 321.2553,
-    "HOT_WATER_BOOST": 350.0,
     "HOT_WATER_IDLE": 313.6537,
     "LEAD_BASE_HOURS": 0.1553,
     "LEAD_HOURS_PER_K": 0.0,
     "LEAD_MAX_HOURS": 2.9327,
     "LEAD_MIN_HOURS": 0.5096,
     "MARGIN_SIGMA": 1.8506,
-    "MASS_RATE": 0.026,
-    "MASS_W_PER_M2K": 12.4694,
     "MAX_MARGIN": 0.3399,
-    "OCC_RELEASE_COLD": 7.1495,
     "OCC_RELEASE_WARM": 12.6609,
-    "SETBACK_COLD": 13.1961,
     "SETBACK_WARM": 14.6534,
-    "ZONE_J_PER_M2K": 3892.27,
 }
 
 DEFAULT_REGIMES: dict[str, dict[str, float]] = {
-    # Giữ khóa "cold" trỏ về _MILD_REGIME để tương thích ngược với code kiểm tra 3 khóa
-    # đồng thời loại bỏ hoàn toàn sự suy giảm trên khí hậu lạnh sâu (fairbanks_1).
-    "cold": dict(_MILD_REGIME),
-    "mild": dict(_MILD_REGIME),
-    "hot": dict(_HOT_REGIME),
+    "cold": dict(_COLD_REGIME),
     "mild": dict(_MILD_DEFAULTS),
-    "hot": {
-        "BASE_MARGIN": 0.0,
-        "COMFORT_W_PER_K": 22240.9721,
-        "DISTURBANCE_RATE": 0.8471,
-        "ELECTRIC_WEIGHT": 3.8892,
-        "EMPTY_CONFIRM_HOURS": 0.25,
-        "GAIN_RATE": 0.0434,
-        "GAIN_STEP_W_PER_M2": 6.29,
-        "HOT_WATER_ACTIVE": 321.2553,
-        "HOT_WATER_BOOST": 350.0,
-        "HOT_WATER_IDLE": 313.6537,
-        "LEAD_BASE_HOURS": 0.1553,
-        "LEAD_HOURS_PER_K": 0.0,
-        "LEAD_MAX_HOURS": 2.9327,
-        "LEAD_MIN_HOURS": 0.5096,
-        "MARGIN_SIGMA": 1.8506,
-        "MASS_RATE": 0.026,
-        "MASS_W_PER_M2K": 12.4694,
-        "MAX_MARGIN": 0.3399,
-        "OCC_RELEASE_COLD": 7.1495,
-        "OCC_RELEASE_WARM": 12.6609,
-        "SETBACK_COLD": 13.1961,
-        "SETBACK_WARM": 14.6534,
-        "ZONE_J_PER_M2K": 3892.27,
-    },
+    "hot": dict(_HOT_SAFE_REGIME),
 }
 
 
@@ -240,7 +199,7 @@ class HybridHBDPolicy:
         action_spec: Any = None,
         *,
         regime_mode: str = "three",          # "three" | "two" | "single"
-        cold_threshold_c: float = -12.0,
+        cold_threshold_c: float = -16.0,
         hot_threshold_c: float = 22.0,
         hysteresis_k: float = 4.0,
         tau_hours: float = 24.0,
@@ -267,7 +226,7 @@ class HybridHBDPolicy:
             if isinstance(payload, dict):
                 if "regimes" in payload and isinstance(payload["regimes"], dict):
                     file_regimes = payload["regimes"]
-                    if "cold_threshold_c" in payload and cold_threshold_c == -12.0:
+                    if "cold_threshold_c" in payload and cold_threshold_c == -16.0:
                         cold_threshold_c = float(payload["cold_threshold_c"])
                     if "hot_threshold_c" in payload and hot_threshold_c == 22.0:
                         hot_threshold_c = float(payload["hot_threshold_c"])
@@ -752,15 +711,13 @@ class HybridHBDPolicy:
         idle_low = np.full(self.nz, self.comfort[0] - self.SETBACK_COLD)
         idle_high = np.full(self.nz, self.comfort[1] + self.SETBACK_WARM)
 
-        occupied_after_hours = (not now) and (count is not None) and (count > 0.5)
-
-        if now or occupied_after_hours:
+        if now:
             elapsed = (hour - self.day_start) % 24.0
-            if now and not self.morning_checked and elapsed < 0.5:
+            if not self.morning_checked and elapsed < 0.5:
                 late = float(np.max(np.maximum(self.comfort[0] - estimate, estimate - self.comfort[1])))
                 self.lead_scale = float(np.clip(self.lead_scale * (1.3 if late > 0.25 else 0.96), 0.5, 4.0))
                 self.morning_checked = True
-            empty = now and (count is not None) and (count <= 0.5) and (elapsed >= self.EMPTY_CONFIRM_HOURS)
+            empty = (count is not None) and (count <= 0.5) and (elapsed >= self.EMPTY_CONFIRM_HOURS)
             if empty:
                 return idle_low, idle_high, now, False
 
@@ -964,15 +921,17 @@ class HybridHBDPolicy:
     def _decide(self, obs: np.ndarray) -> dict[str, np.ndarray]:
         arr = np.asarray(obs, dtype=float).reshape(-1)
 
-        # Cập nhật vùng khí hậu theo nhiệt độ ngoài trời
-        outside = np.array(
+        # Cập nhật vùng khí hậu chỉ từ các cảm biến OAT thực tế (bỏ qua None/NaN)
+        outside_raw = np.array(
             [
-                self._kelvin(arr[c], "outside_air_temperature_sensor", 290.0) if c is not None else 290.0
+                self._kelvin(arr[c], "outside_air_temperature_sensor", np.nan) if c is not None else np.nan
                 for c in self.outside_col
             ],
             dtype=float,
         )
-        self._update_regime(outside)
+        self._update_regime(outside_raw)
+        fallback_oat = float(np.nanmean(outside_raw)) if np.any(np.isfinite(outside_raw)) else 290.0
+        outside = np.where(np.isfinite(outside_raw), outside_raw, fallback_oat)
 
         reading = self._zone_temperatures(arr)
         self._observe(reading)
@@ -1109,8 +1068,20 @@ class HybridHBDPolicy:
 
 # Bảng biến thể phục vụ `scripts/run_ablation.py` (cú pháp "hbd:NAME") và `transfer_policy.py`.
 HBD_VARIANTS: dict[str, dict[str, Any]] = {
-    # Cấu hình chuẩn v3: LEAD_HOURS_PER_K=0.0, setback sâu, cold/hot điều chỉnh theo cấu trúc chi phí
-    "default": {},
+    # Cấu hình chuẩn v4: 3 chế độ an toàn (`cold` tại -16 C theo 4 hằng số LEAD_*,
+    # `mild` đầy đủ độ chính xác, `hot` an toàn chỉ nới MARGIN_SIGMA & setback/release nóng).
+    "default": {
+        "regime_mode": "three",
+        "cold_threshold_c": -16.0,
+        "hot_threshold_c": 22.0,
+    },
+    # Đối chứng nhánh hot Optuna cũ (hạ COMFORT_W_PER_K / ELECTRIC_WEIGHT)
+    "hot_optuna": {
+        "regime_mode": "three",
+        "cold_threshold_c": -16.0,
+        "hot_threshold_c": 22.0,
+        "regimes": {"hot": dict(_HOT_OPTUNA_REGIME)},
+    },
     # Đối chứng tốc độ vs độ chính xác của tỉa lưới động
     "no_prune": dict(grid_pruning=False, exact_sat_dedup=False),
     "exact_only": dict(grid_pruning=False, exact_sat_dedup=True),
@@ -1124,10 +1095,6 @@ HBD_VARIANTS: dict[str, dict[str, Any]] = {
     "hot20": dict(hot_threshold_c=20.0),
     "cold_m10": dict(cold_threshold_c=-10.0),
     "cold_0": dict(cold_threshold_c=0.0),
-}
-HBD_VARIANTS["default"] = {
-    "cold_threshold_c": -100.0,
-    "hot_threshold_c": 22.0,
 }
 HBD_VARIANTS["hbd_v1"] = dict(HBD_VARIANTS["default"])
 HBD_VARIANTS["hbd_v3"] = dict(HBD_VARIANTS["default"])

@@ -19,8 +19,9 @@ Pick the submission with two constants:
   ``a9`` = A8 with 11 parameters tuned by evolution strategy (scripts/optimize_a8.py).
   ``a10`` = A9 with the overnight setback floor deepened to 20 K.
 * ``SUBMISSION_POLICY = "hbd"``: Hybrid Heat-Balance Dispatch controller
-  (see hbd_policy.py). Variant ``default`` = 2-regime HBD submission wrapped
-  with ActionSanitizer and error fallback.
+  (see hbd_policy.py). Variant ``default`` = 3-regime safe HBD submission
+  (cold at -16 C, mild, safe hot at 22 C) wrapped with ActionSanitizer and
+  error fallback.
 
 ``SUBMISSION_VARIANT`` names an entry of that policy's ``*_VARIANTS`` table.
 Rebuild the Kaggle zip afterwards with ``python scripts/build_a3_kit.py``.
