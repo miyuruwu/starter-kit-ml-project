@@ -1,0 +1,679 @@
+\documentclass[10pt,letterpaper]{article}
+
+\usepackage[margin=1in,left=1.15in,right=1.15in]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage[T5,T1]{fontenc}
+\usepackage[vietnamese,english]{babel}
+
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage{float}
+\usepackage{placeins}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{xurl}
+\usepackage{hyperref}
+
+\def\UrlBreaks{\do\/\do-}
+\emergencystretch=1.5em
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black
+}
+
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+\setlength{\intextsep}{9pt plus 2pt minus 2pt}
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\bottomfraction}{0.85}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.80}
+\setcounter{topnumber}{4}
+\setcounter{bottomnumber}{3}
+\setcounter{totalnumber}{6}
+
+\definecolor{accentblue}{RGB}{30,90,168}
+\definecolor{accentteal}{RGB}{15,135,120}
+\definecolor{accentred}{RGB}{192,57,43}
+\definecolor{accentamber}{RGB}{214,137,16}
+\definecolor{boxbg}{RGB}{244,247,251}
+\definecolor{boxbg2}{RGB}{238,248,246}
+\definecolor{boxbg3}{RGB}{253,246,238}
+
+\captionsetup{font=small,labelfont=bf}
+\setlist[itemize]{leftmargin=1.4em,itemsep=1.5pt,topsep=2.5pt}
+\setlist[enumerate]{leftmargin=1.6em,itemsep=1.5pt,topsep=2.5pt}
+
+\begin{document}
+
+\begin{center}
+  \rule{\textwidth}{3pt}\\[0.75em]
+  {\fontsize{16pt}{19pt}\selectfont\bfseries Zero-Shot Cross-Building HVAC Control: From Baselines to Spatial-Graph POMDP\par}
+  \vspace{0.55em}
+  \rule{\textwidth}{0.8pt}\\[1.0em]
+
+  \begin{tabularx}{\textwidth}{@{}>{\centering\arraybackslash}X >{\centering\arraybackslash}X >{\centering\arraybackslash}X@{}}
+    \textbf{\foreignlanguage{vietnamese}{Đỗ Hoàng Khoa}} & \textbf{\foreignlanguage{vietnamese}{Triệu Cao Tấn}} & \textbf{\foreignlanguage{vietnamese}{Nguyễn Đức Bảo Trung}} \\
+    {\small\texttt{24021535}} & {\small\texttt{23021693}} & {\small\texttt{24020335}} \\
+  \end{tabularx}\\[0.5em]
+  {\small\textit{Machine Learning Course Project (INT3405E1) --- NeurIPS 2026 Smart Buildings Competition}}
+\end{center}
+\vspace{0.4em}
+
+\begin{center}
+  {\fontsize{11.5pt}{13.5pt}\selectfont\bfseries Abstract}
+\end{center}
+\vspace{-0.35em}
+\begin{list}{}{\leftmargin=0.45in \rightmargin=0.45in \topsep=0pt \partopsep=0pt \parsep=0pt}
+\item\noindent
+Designing a single HVAC controller that transfers zero-shot across unseen buildings with varying weather, envelopes, air handler units (AHUs), and thermal zones is a central challenge on the NeurIPS 2026 Smart Buildings Competition benchmark. We systematically evaluate five controller paradigms---rule-based PID, size-invariant Residual PPO, zone-level Dual-Max PI, demand-reset/ensemble references, and online grey-box Heat-Balance Dispatch (Safe-HBD v4)---culminating in our pure-NumPy \textbf{SG-POMDP-MPC} policy. Guided by a forensic loss decomposition showing that residual loss is dominated by unreleased empty rooms and early global preheating, SG-POMDP-MPC augments grey-box dispatch with a spatial-graph Recursive Least Squares (RLS) thermal observer, a leave-one-scenario-out (LOSO) calibrated exact Dynamic Programming (DP) occupancy belief filter, per-zone Pontryagin latched preconditioning with exact 18:55 shutoff, and a 2-pass continuous/flow-weighted solver. On Kaggle's public leaderboard, our progression reduces hidden-test MAE by 86.1\%---from 0.06753 (\texttt{pid}) to 0.00942 (Safe-HBD v4) and \textbf{0.00937} (SG-POMDP-MPC). In paired local evaluations, SG-POMDP-MPC wins $9/10$ 7-day scenarios ($-0.45\%$ mean MAE), improves transfer on unseen \texttt{minneapolis} weather ($-0.57\%$), and wins $3/3$ full 30-day rollouts while running in 2.6--11.3\,ms/step ($+1.7\text{--}2.9\%$ end-to-end 30-day simulation wall-time overhead).
+\end{list}
+\vspace{0.5em}
+
+\section{Introduction}
+Buildings account for nearly 40\% of U.S.\ carbon emissions, with HVAC representing 40--60\% of commercial building energy demand and 15\% of global energy consumption~\cite{goldfeder2026smartbuildings}. Most RL and data-driven controllers assume fixed observation--action dimensions and degrade sharply when transferred zero-shot to unseen facilities. The NeurIPS 2026 Smart Buildings Competition~\cite{goldfeder2026smartbuildings} formalizes zero-shot cross-building HVAC control under three coupled challenges:
+\begin{enumerate}
+  \item \textbf{Variable topology:} Buildings vary in floor count (2--4), geometry, six envelope properties, number of AHUs, and number of zones (up to 10 zones per AHU), changing state--action dimensions per building.
+  \item \textbf{Hybrid actuation under hard physics:} Every 5 minutes, policies output binary on/off switches for AHUs and the hot-water pump alongside continuous setpoints subject to strict simulator bounds (minimum 200\,Pa static pressure when active, maximum 70\% recirculation, minimum 10\% damper opening, and maximum $35^\circ\text{C}$ discharge air).
+  \item \textbf{Asymmetric objectives and shift:} Policies minimize occupied comfort regret (60\% weight), utility cost (20\% weight), and carbon emissions (20\% weight) without future weather forecasts or hidden parameters, while avoiding local overfitting.
+\end{enumerate}
+
+We audited baselines across rule-based control, model-free RL, black-box hyperparameter optimization (HPO), linear system identification, and community demand-reset/ensemble references (KAC, SADR v14, and CtrlX), hardened grey-box Heat-Balance Dispatch into \textbf{Safe-HBD v4}, and designed our final controller \textbf{SG-POMDP-MPC}. Our four contributions are:
+\begin{itemize}
+  \item \textbf{RL, Dual-Max PI, and MPC audits:} We built a size-invariant 5D Residual PPO framework (resolving occupancy-scale saturation and overfitting), engineered a zone Dual-Max PI progression (internal iterations A1--A14) with 12-parameter Evolution Strategy tuning (A9) and weekend setback (A14, 0.01350 Kaggle), and falsified closed-loop linear Ridge MPC against naive persistence.
+  \item \textbf{Demand-reset/ensemble refinements:} On open-source reference policies SADR v14 (area-weighted demand reset) and CtrlX (residual ensemble), we added 24-hour sustained-heat cooling relaxation and iterative flow-weighted return-air mixing (0.00982 Kaggle).
+  \item \textbf{Hardening of Safe-HBD v4 (0.00942 Kaggle):} We fixed a 19:00 hot-water lock bug, restored a cold-climate preheat regime (below $-16^\circ\text{C}$), replaced an overfitted Optuna hot regime ($15.7\times$ comfort shortfall spike) with a safe hot regime, and added dynamic grid pruning ($\sim 50\%$ speedup) plus \texttt{ActionSanitizer}.
+  \item \textbf{SG-POMDP-MPC (0.00937 Kaggle):} Diagnosing that 98.8\% of Safe-HBD v4's residual loss stems from energy and carbon on unreleased empty rooms and early global preheating, we added a spatial-graph RLS observer, a leave-one-scenario-out (LOSO) calibrated exact-DP occupancy filter, per-zone Pontryagin latched preconditioning with exact 18:55 shutoff, free-economizer precooling, and a 2-pass continuous/flow-weighted solver in pure NumPy (52 unit tests).
+\end{itemize}
+
+\section{Related work and machine learning perspective}
+
+\textbf{Model-free RL vs.\ model-based HVAC control.}
+Prior work applies model-free RL (e.g., PPO~\cite{schulman2017ppo}), POMDP belief-state planning~\cite{kaelbling1998pomdp}, and MPC~\cite{drgona2020mpc} to building energy--comfort trade-offs~\cite{goldfeder2026smartbuildings}. Model-free RL suffers from sample inefficiency, observation-scale sensitivity, and variable action spaces across unseen topologies, while black-box MPC trained on closed-loop trajectories can underperform naive persistence due to control--disturbance collinearity. Our experiments confirm both phenomena.
+
+\textbf{Physics-structured online estimation and black-box optimization.}
+ASHRAE Guideline 36~\cite{ashrae2021g36} establishes dual-max VAV and trim-and-respond sequences, which modern controllers augment with grey-box RC thermal modeling~\cite{bacher2011rc}, online estimation (RLS~\cite{astrom1995adaptive} and Normalized Least Mean Squares, NLMS), statistical occupancy inference, and derivative-free tuning via CMA-ES~\cite{hansen2016cmaes} or Optuna TPE~\cite{akiba2019optuna}. A central lesson from our study is that unconstrained optimizers (A10, Optuna hot) overfit comfort--energy trade-offs on narrow calibration sets, whereas coupling an online physical estimator with domain-constrained regime parameters preserves zero-shot generalization.
+
+\section{Problem formulation and evaluation protocol}
+Following~\cite{goldfeder2026smartbuildings}, cross-building HVAC control is formulated as a contextual Markov Decision Process over diverse building--weather contexts. Each episode spans 8,640 steps (30 days at 5-minute intervals) across buildings with 2--4 floors, 3--9 AHUs, and up to 10 thermal zones per AHU; across the six training buildings, action dimensions span from 71 continuous and 4 discrete commands (\texttt{building\_train\_8}) up to 199 continuous and 10 discrete commands (\texttt{building\_train\_2}). At episode reset, the policy receives building metadata (field names, AHU--zone mappings, floor layout via \texttt{zone\_map}, occupancy schedules, comfort/eco windows, and normalization statistics) and outputs a hybrid action at every step:
+\begin{itemize}
+  \item \textbf{Discrete switches:} Binary on/off commands for each AHU and the central hot-water pump.
+  \item \textbf{Continuous setpoints:} Normalized commands controlling supply-air temperature (285--305\,K), static pressure (0--2,000\,Pa), and recirculation (0--100\%) per AHU; hot-water supply temperature (310--350\,K) and differential pressure (0--20\,bar) for the central plant; and damper opening and reheat valve position (0--100\%) per zone.
+\end{itemize}
+Simulator physics enforce minimum active AHU static pressure (200\,Pa), maximum recirculation (70\%), minimum zone damper opening (10\%), cooling-only AHU coils (supply air cannot exceed mixed-air temperature), and a $35^\circ\text{C}$ VAV discharge air limit.
+
+At each step, the simulator computes a non-positive weighted reward combining occupied comfort regret (weight 0.6), utility energy cost (weight 0.2), and carbon emissions (weight 0.2). Overall performance across a benchmark suite is evaluated by the mean absolute error (MAE) of episode-averaged rewards across all scenarios (lower is better).
+
+\textbf{Strict same-horizon evaluation and data-split discipline.}
+Because shorter rollouts exclude weekend/night eco periods, we never compare scores across different suites or horizons. All hyperparameter tuning, bug diagnosis, ablation screening (including discarding A11--A13, replacing the Optuna hot regime, and selecting SG-POMDP-MPC modules), and model selection are performed strictly on local development suites (\texttt{dev10}, 4-scen, 7-scen, 10-scen at 2,016 steps, plus 30-day rollouts) and unseen local weather (\texttt{minneapolis}). Section~\ref{sec:exp} reports: (i) strictly paired local suites used for development and validation, and (ii) milestone Kaggle Public MAE (30 public scenarios, 8,640 steps) alongside 30-day local gateway checks (\texttt{building\_train\_1/atlanta\_2}), while final test generalization remains governed by the sealed Kaggle Private Leaderboard (never observed during development).
+
+\section{Baseline exploration and iterative improvements}
+
+\subsection{Family 1: Official starter-kit rule-based baselines}
+On all 30 training scenarios at 8,640 steps (\texttt{baseline\_returns.json}), starter-kit baselines (alongside the theoretical \texttt{all\_off} energy-floor reference) score: \texttt{bang\_bang} (0.22520), \texttt{fixed\_setpoint} (0.06592), \texttt{pid} (A0: 0.06736 local; 0.06753 Kaggle), and \texttt{pid\_water} (0.05414 local; 0.07414 Kaggle), with an oracle best-of-4 ceiling of 0.04728. In \path{smart_buildings/baselines/pid_plus.py}, \texttt{pid\_water} sits atop a four-stage inheritance chain (\texttt{pid\_worst} to \texttt{pid\_econ} to \texttt{pid\_prop} to \texttt{pid\_water}) attempting to patch outlier tracking, economizer cooling, proportional reheat valves, and hot-water reset. Although \texttt{pid\_water} beats \texttt{pid} on $29/30$ training scenarios, it collapses on deep-winter \texttt{building\_train\_1/fairbanks\_1} ($-521.85$ vs.\ \texttt{pid}) and degrades $+9.8\%$ on Kaggle (0.07414 vs.\ 0.06753) for three structural reasons: AHU control still tracks mean zone temperature, proportional valves and lower hot-water temperatures slow heating recovery (penalizing the 60\%-weighted comfort term), and commands lack action smoothing.
+
+\subsection{Family 2: Size-invariant 5D Residual PPO (model-free RL)}
+We trained a size-invariant Residual PPO agent with Stable-Baselines3~\cite{schulman2017ppo,raffin2021sb3} on top of \texttt{pid} (\path{smart_buildings/team/rl/}). An \texttt{ObservationEncoder} aggregates arbitrary building observations into 24 building-invariant statistics, and a 2-layer $\tanh$ MLP outputs a 5D continuous residual adjusting group-wise AHU and hot-water setpoints while preserving PID's discrete switches and VAV commands, exported to standalone NumPy weights. Two audits improved transfer: (i) dividing raw occupancy by \texttt{occupancy\_scale} $= 125.0$ eliminated 54.3\% layer-1 pre-activation saturation and raised 3-scenario validation gain over PID from $+1.50$ to $+5.11$; and (ii) early stopping at checkpoint 8,192 of a 51.2k-step run avoided single-scenario overfitting ($-12.997$ to $+7.999$ validation gain, $+22.940$ holdout), reaching 0.06703 Kaggle. However, two structural walls remained: (a) \emph{recirculation deadzone}---PID outputs full recirculation and a small residual cannot reach the 70\% physical cap (inactive on 100\% of 12,096 steps); and (b) \emph{comfort dominance}---71.15\% of loss came from simultaneous under- and over-heated zones lacking per-zone actuation. Multi-site PPO on \texttt{pid\_water} with corrected recirculation still plateaued at 0.03697 across 3 full-month scenarios.
+
+\subsection{Family 3: Zone-level Dual-Max PI, Evolution Strategy, and linear MPC (A1--A14)}
+Because \texttt{pid} starved outlier zones whenever mean temperature entered the comfort band, we built an incremental series of zone-level Dual-Max PI controllers (internal iterations A1--A14) validated on \texttt{dev10} and a 12-scenario suite. Ablating A1 (0.03904 Kaggle) vs.\ unsmoothed A2 (0.07872) in A3 (0.03910 Kaggle) proved that first-order action smoothing drove the gain (\texttt{dev10}: 0.130 to 0.0436 with smoothing alone; 0.0361 with a 24/7 band). Per-zone Dual-Max PI with AHU trim-and-respond pressure, supply-air temperature (SAT) reset, and smoothing (A4) cut Kaggle MAE to 0.02660; adding a 3\,K unoccupied setback (A5) reduced loss by $-18.5\%$ across $20/20$ holdouts and cut Kaggle MAE by $-44.0\%$ (0.02660 to 0.01489). Fixing a double-denormalized outdoor air temperature (OAT) bug (A6: 0.01477), adding an 8\,K heating setback with online optimal start (A6b: 0.01449), skipping weekend preheat (A8: 0.01415, $-5.3\%$ across $12/12$ local scenarios vs.\ A6b), and tuning 12 parameters via Evolution Strategy (A9, \path{scripts/tuning/optimize_a8.py}, 4 generations on 6 training scenarios; $12/12$ local wins, $-1.4\%$ from 0.01249 to 0.01232) reached 0.01380 Kaggle. Finally, adding an extra 12\,K deeper heating setback strictly on Saturday and Sunday (A14) reduced Kaggle MAE by a further $-2.2\%$ to 0.01350 (best A-series), capturing two consecutive empty weekend days without causing weekday-morning recovery penalties.
+
+\textbf{Falsified hypotheses.} Four rejected experiments established strict design rules: (1) \emph{Closed-loop linear Ridge MPC} (\path{scripts/analysis/mpc_model_check.py}): Trained on 70\% of A9 trajectories and tested on 30\% with ground-truth controls, Ridge underperformed naive persistence on 1-hour rollouts across all three tested climates (arctic \texttt{fbk\_1}, hot-arid \texttt{phx\_5}, and temperate \texttt{den\_8}; Table~\ref{tab:ablation}(c)) due to closed-loop multicollinearity. (2) \emph{Cooling setback above 298\,K} (A6\_mid, A7): Relaxing the unoccupied cooling ceiling to 302\,K degraded \texttt{phoenix\_5} ($+48\%$) and \texttt{singapore\_4} ($+41\%$) via overnight thermal-mass storage. (3) \emph{Aggressive 20\,K nightly heating setback} (A10): Although aggregate local 12-scenario loss fell $-7.5\%$ (0.01232 to 0.01139), local component diagnostics already flagged a $+33\%$ comfort-regret spike on \texttt{fairbanks\_2} (0.0066 to 0.0088) alongside higher comfort regret on \texttt{fairbanks\_1} and \texttt{denver\_8}, violating our comfort-safety criterion; its milestone Kaggle evaluation independently confirmed this failure ($+2.8\%$, 0.01380 to 0.01418), motivating strict local screening of subsequent variants (A11--A13) without querying Kaggle. (4) \emph{Unsubmitted local A-series variants} (A11--A13): Lowering the hot-water floor from 315\,K to 305/295\,K (A11) changed MAE by only $-0.1\%$, per-AHU optimal start (A12) regressed $+1.5\%$ from late AHU starts, and weekday 2-hour empty-day setback (A13) regressed $+0.2\%$ with mixed cross-scenario sign.
+
+\subsection{Family 4: Demand-reset/ensemble references (KAC, SADR, CtrlX) and motivation for HBD}
+Benchmarking three open-source physics-informed reference policies: (i) \textbf{KAC Run 4 + OAT Gate} (PID-water with a 6-hour outside-air forecast gate) scored 0.04711 Kaggle; (ii) \textbf{SADR v14} (area-weighted zone PI with empty-day release) reached 0.01019, improved to 0.01016 by our 24h sustained-heat cooling rule (\texttt{+ SH}, relaxing upper cooling margin up to 0.14\,K when 24h minimum OAT stays near the cooling band); and (iii) \textbf{CtrlX} (residual ensemble with RLS preheat) combined with sustained-heat cooling (capped at 0.04\,K) reduced 30-day \texttt{atlanta\_2} loss by $-23.18\%$ relative to SADR + SH (0.00357 to 0.00274, 0.00983 Kaggle), while iterative flow-weighted mixing (CtrlX + FlowMix) won $4/4$ held-out seed-2027 scenarios and reached 0.00982 Kaggle (6.43\,ms/step). Because Families 1--4 still tuned setpoints indirectly rather than minimizing coupled electric, gas, and comfort costs directly, we adopted and hardened Heat-Balance Dispatch (HBD).
+
+\section{Proposed method: From Safe-HBD v4 to SG-POMDP-MPC}
+Our final controller family (Family 5) evolves in two stages on a shared 3-layer physical heat-balance backbone (Figure~\ref{fig:arch}; full step pseudocode in Algorithm~\ref{alg:sgpomdp}, Appendix~\ref{app:alg}): we first hardened grey-box Heat-Balance Dispatch into \textbf{Safe-HBD v4} (\texttt{HybridHBDPolicy}, 0.00942 Kaggle), and then extended it via a forensic loss decomposition into \textbf{SG-POMDP-MPC} (\texttt{SGPOMDPPolicy}, 0.00937 Kaggle) in pure offline NumPy with \texttt{ActionSanitizer} contract guarantees.
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[
+  node distance=0.85cm and 0.45cm,
+  box/.style={rectangle, draw=accentblue!75, fill=boxbg, rounded corners=3pt, text width=3.95cm, align=center, font=\scriptsize, inner sep=5.5pt, minimum height=1.50cm},
+  box2/.style={rectangle, draw=accentteal!80, fill=boxbg2, rounded corners=3pt, text width=3.95cm, align=center, font=\scriptsize, inner sep=5.5pt, minimum height=1.50cm},
+  box3/.style={rectangle, draw=accentamber!85, fill=boxbg3, rounded corners=3pt, text width=3.95cm, align=center, font=\scriptsize, inner sep=5.5pt, minimum height=1.50cm},
+  widebox/.style={rectangle, draw=accentblue!80, fill=boxbg, rounded corners=3pt, text width=13.2cm, align=center, font=\scriptsize, inner sep=5.5pt},
+  arr/.style={-{Stealth[length=4.5pt]}, thick, draw=black!65}
+]
+  \node[box] (inp) {\textbf{Building Inputs}\\[2pt] Zones, AHUs, OAT, \texttt{zone\_map} layout};
+  \node[box3, right=of inp] (decode) {\textbf{Robust Decoding \& Regime EMA}\\[2pt] Raw/norm OAT, 3-fmt occ., 24h EMA + 4\,K hyst.};
+  \node[box, right=of decode] (observer) {\textbf{Grey-Box + Graph RLS Observer}\\[2pt] NLMS thermal model + facade/wall RLS};
+
+  \node[box2, below=0.85cm of inp] (occ) {\textbf{Occupancy Belief Filter}\\[2pt] MAD (v4) to Exact-DP + Binomial diff.\ + risk gate};
+  \node[box2, below=0.85cm of decode] (target) {\textbf{Targets \& Preconditioning}\\[2pt] Pontryagin latch, 18:55 shutoff, free precool};
+  \node[box2, below=0.85cm of observer] (disp) {\textbf{2-Pass Cost-Aware Dispatch}\\[2pt] Pruned grid + continuous refinement + flow mix};
+
+  \node[widebox, below=0.65cm of target] (hws) {\textbf{Coupled HWS Coordinator \& \texttt{ActionSanitizer}}\\[2pt] 2-pass multi-AHU pump pressure \& boiler reset (\texttt{IDLE}/\texttt{ACTIVE}/\texttt{BOOST})\\[1.5pt] Output: finite, in-bounds discrete switches \& continuous setpoints};
+
+  \draw[arr] (inp) -- (decode);
+  \draw[arr] (decode) -- (observer);
+  \draw[arr] (observer.south) -- ++(0,-0.42) -| (occ.north);
+  \draw[arr] (occ) -- (target);
+  \draw[arr] (target) -- (disp);
+  \draw[arr] (disp.south) -- (disp.south |- hws.north);
+\end{tikzpicture}
+\caption{Unified architecture of Family 5 (Safe-HBD v4 to SG-POMDP-MPC). Building metadata dynamically binds variable AHU/zone indices, floor areas, exterior perimeters, and inter-zone shared walls. SG-POMDP-MPC retains Safe-HBD's 3-regime backbone and \texttt{ActionSanitizer} while upgrading all four core modules.}
+\label{fig:arch}
+\end{figure}
+
+\subsection{Online grey-box estimation (NLMS) and statistical occupancy detection}
+\textbf{Online grey-box zone thermal observer.} Following RC grey-box building modeling~\cite{bacher2011rc}, Safe-HBD parses per-zone floor areas from \texttt{zone\_map} to initialize each zone's thermal capacitance and thermal-mass coupling. Using a one-step implicit heat-balance model driven by delayed airflow, supply temperature, reheat power, and occupied internal gains, the observer continuously tracks four per-zone quantities from temperature prediction residuals: thermal-mass temperature, baseline heat disturbance (and schedule-transition gain steps), adaptive inverse capacitance via Normalized Least Mean Squares (NLMS), and residual noise level to set adaptive comfort margins. Rolling the model forward one step with the previously applied command provides lag-compensated temperature estimates.
+
+\textbf{Statistical thermal-innovation occupancy departure sensing.} Because only building-wide occupancy counts are observed, Safe-HBD detects per-zone departures (roughly 70\,W sensible heat per person) via robust change-point detection on thermal prediction residuals. When total building occupancy drops, residuals are centered across each AHU group and evaluated using Median Absolute Deviation (MAD) dispersion. Once a zone's credited departures reach its inferred capacity, it is released to wider temperature bands for the remainder of the day. Non-integer occupancy signals trigger a fail-safe lockout.
+
+\subsection{Cost-aware dispatch and dynamic grid pruning}
+For each AHU group, Safe-HBD first evaluates the comfort penalty of leaving the AHU off. If active conditioning is required, it searches a discrete 360-point operating grid of static pressure, supply-air temperature, and recirculation ratio. Using flow-weighted return-air mixing and closed-form zone airflow/reheat allocation under physical discharge and coil limits, the dispatcher minimizes a coupled equivalent-Watt cost combining fan, chiller, pump, reheat gas, and comfort-miss penalties. If the off-state cost is lower, the AHU shuts off. Across all AHUs, peak normalized reheat demand sets the central hot-water pump differential pressure, per-zone reheat valves, and 3-state boiler setpoint (\texttt{IDLE}/\texttt{ACTIVE}/\texttt{BOOST}).
+
+\textbf{Dynamic grid pruning (\texttt{\_select\_grid}).} Before dispatch evaluation, two stages prune the 360-point grid: (1) \emph{Exact SAT deduplication} removes redundant supply-air setpoints above mixed-air temperature (lossless due to cooling-only coils); and (2) \emph{Mode-conditional heuristic pruning} restricts pure heating and hot-outdoor cooling to high-recirculation candidates, cutting grid evaluations by $\sim 50\%$ with $-0.03\%$ closed-loop MAE difference (Table~\ref{tab:ablation}(d)).
+
+\subsection{Four team upgrades and Optuna overfitting mitigation (Safe-HBD v4)}
+Code inspection and local multi-climate diagnostics on our initial HBD prototype (pre-v4) exposed four structural flaws fixed in Safe-HBD v4 (verified with $7/7$ local wins/ties in Table~\ref{tab:v4_7scen} before milestone Kaggle evaluation at 0.00942):
+\begin{enumerate}
+  \item \textbf{Schedule-exact eco transition at 19:00:} Removed an after-hours occupancy override that kept AHUs active one extra step at eco entry and reset the heating timer, locking \texttt{HOT\_WATER\_ACTIVE} for 2 hours ($+0.15\%$ to $+0.43\%$ regression on $4/4$ checks).
+  \item \textbf{Restored deep-winter cold regime (below $-16^\circ\text{C}$):} Zeroing cold preheat spiked comfort regret $+50\%$ on \texttt{fairbanks\_1} and $+56\%$ on \texttt{fairbanks\_2}. Using a 24-hour OAT exponential moving average (EMA) with 4\,K hysteresis, v4 retains $19/23$ mild parameters and restores 4 cold preheat lead-time parameters (Table~\ref{tab:params}).
+  \item \textbf{Safe hot regime (above $22^\circ\text{C}$) mitigating Optuna overfitting:} Optuna TPE on 3 hot scenarios reduced the comfort-to-electric weight ratio by $2.67\times$, surging cumulative post-dispatch comfort shortfall $15.7\times$ (0.35 to 5.50\,K-steps in Table~\ref{tab:ablation}(e); 29.3 vs.\ 0.8 on \texttt{phoenix\_6}). Safe-HBD v4 retains the mild weight ratio and lead-time constants in hot mode, applying only comfort-safe margin and warm setback/release parameters.
+  \item \textbf{Robust decoding and \texttt{ActionSanitizer}:} Filters missing/NaN OAT channels, auto-detects raw, scaled, or $z$-score occupancy formats, skips weekend preheating, and wraps \texttt{TransferPolicy} in \texttt{ActionSanitizer} with last-valid-action fallback.
+\end{enumerate}
+
+\subsection{Breaking the 1-step HBD plateau with SG-POMDP-MPC}
+Forensic decomposition of Safe-HBD v4 across four climates (1,152 steps each) showed that 98.8\% of residual loss is pure energy/carbon (reheat gas 91.6--96.6\% in cold; chiller 92.9--94.3\% in hot), while comfort (0.3--1.2\%), pump, and tank loss are negligible. Two structural bottlenecks lay outside 1-step HBD: (i) 19.7--51.1\% of comfort-hour zone-steps are unreleased empty rooms (9.0\% of single-person rooms stay empty all day; 16.8\% of two-person rooms receive only one occupant, never released by HBD's departure rule); and (ii) global worst-zone linear preheating wakes warm core zones (up to $40/85$ rooms with zero exterior wall) hours early (50.0\% of \texttt{fairbanks\_1} and 85.1\% of \texttt{denver\_2} loss occurs during 00:00--09:00). Headroom probes also falsified AHU pulse-charging ($+12.7\%$ to $+45.1\%$ worse due to cubic fan-power penalties). SG-POMDP-MPC (\path{sg_pomdp_policy.py}) adds four pure-NumPy extensions:
+\begin{enumerate}
+  \item \textbf{Spatial-Graph Differential RLS Observer:} Parses exterior facade lengths and inter-zone shared wall adjacencies from \texttt{zone\_map}. A regularized Recursive Least Squares (RLS) filter~\cite{astrom1995adaptive} learns incremental exterior and inter-zone heat transfer and folds it bumplessly into the zone disturbance estimate, cutting thermal innovation error by $-7.1\%$ on \texttt{fairbanks\_1} (0.0084 to 0.0078\,K).
+  \item \textbf{LOSO-Calibrated Conservation-Law Exact-DP Occupancy Belief Filter:} Tracks morning arrivals (06:00--12:55) and afternoon departures (13:00--18:55) via an exact log-domain Forward-Backward Dynamic Programming (DP) filter enforcing total building occupancy conservation, paired with a leave-one-scenario-out (LOSO) calibrated Student-$t$ likelihood (precision 1.0000, zero false positives, and mean recall 0.745 vs.\ HBD's 0.210--0.542). Two safeguards prevent false releases: (a) conservation-law Binomial diffusion on noisy or 06:00 mode-switch steps; and (b) a two-tier inverse-occupancy risk release gate that tightens confidence thresholds (0.995 to 0.999) as the building empties and restricts ``never-occupied'' release to clean mornings.
+  \item \textbf{Per-Zone Pontryagin Latched Sprint Preconditioning \& Exact 18:55 Shutoff:} Inspired by minimum-energy Pontryagin optimal control~\cite{pontryagin1962optimal}, estimates individual zone recovery times with thermal-mass drag and cold-tank lag, keeping warm core zones and idle AHUs off until needed. A per-zone latch with a 3-step lag buffer and doubled final-approach comfort weight prevents early drop-back. At step 18:55 (scored at 19:00, when comfort mode ends), all AHUs and hot-water systems shut off cleanly (0.38--0.45\% free savings, zero regret) after a 25-minute end-of-day margin taper.
+  \item \textbf{Free-Economizer Precooling \& 2-Pass Continuous/Flow-Weighted Solver:} On hot diurnal days (24h peak OAT above 304\,K), lowers the morning cooling ceiling up to 1.0\,K strictly under zero-chiller free economizer cooling. In dispatch, top-4 coarse candidates are refined continuously around binding static pressure, fine SAT ($\pm 0.75$\,K), and recirculation ($\pm 0.10$), then re-evaluated in Pass~2 with exact flow-weighted return air, time-of-use electric-to-gas weights (1.93--2.12), true pump efficiency, AHU-scaled comfort floor, and 2-pass coupled multi-AHU hot-water pressure.
+\end{enumerate}
+
+\subsection{Structural properties and runtime overhead}
+\textbf{Architectural invariance and safety.} Both Safe-HBD v4 and SG-POMDP-MPC dynamically allocate all observer, graph, and occupancy-belief state arrays from building metadata at reset, requiring no retraining for arbitrary AHU and zone counts. Because all zone updates, graph heat-transfer operations, exact-DP occupancy marginals, and AHU dispatch reductions are symmetric across zones within each AHU group, both policies are equivariant to within-AHU zone permutations. At every step, \texttt{ActionSanitizer} enforces exact shapes, finiteness, data types, and simulator bounds with last-valid-action fallback (details in Appendix~\ref{app:proof}).
+
+\textbf{Computational overhead.} Safe-HBD v4 runs vectorized NumPy dispatch in 1.3--2.6\,ms/step on CPU. Adding the spatial-graph RLS update, occasional exact-DP occupancy passes (triggered on $\sim 1.5\%$ of steps when building occupancy changes), and compact Pass-2 candidate refinement brings SG-POMDP-MPC policy inference to 2.6--11.3\,ms/step (adding $+11\text{--}30$\,s over 8,640 steps). When simulator stepping time is included, this corresponds to only a $+1.7\text{--}2.9\%$ end-to-end 30-day simulation wall-time overhead---well within Kaggle's 9-hour sandbox limit.
+
+\section{Experimental results and analysis}
+\label{sec:exp}
+We evaluate all five controller families---culminating in Safe-HBD v4 to SG-POMDP-MPC---to answer: \textbf{(RQ1)} How do all paradigms rank under identical Kaggle and local gateway protocols? \textbf{(RQ2)} How do comfort, energy, and carbon components shift across generations? \textbf{(RQ3)} Which ablations improve generalization vs.\ overfit, and how much does each SG-POMDP-MPC module contribute? \textbf{(RQ4)} How well do Safe-HBD and SG-POMDP-MPC transfer across climates, building sizes, unseen weather (\texttt{minneapolis}), and 30-day horizons?
+
+\subsection{Same-protocol leaderboard progression (RQ1)}
+Table~\ref{tab:kaggle} compares all five families under identical full-month protocols: the official Kaggle Public Leaderboard (30 hidden scenarios, 8,640 steps) and the local 30-day Gateway check on \texttt{building\_train\_1/atlanta\_2}. Figure~\ref{fig:traj} plots the log-scale MAE trajectory, including rejected regressions.
+
+\begin{table}[!htbp]
+\centering
+\caption{Cross-family comparison under identical full-month protocols (lower MAE is better). Kaggle scores reflect 30 hidden scenarios (8,640 steps); 30-day \texttt{building\_train\_1/atlanta\_2} reports full-month local checks (``--'' marks intermediate ablations evaluated on multi-climate suites in Table~\ref{tab:paired}).}
+\label{tab:kaggle}
+\fontsize{7.0pt}{8.4pt}\selectfont
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\textwidth}{@{} l l L r r @{}}
+\toprule
+\textbf{Family} & \textbf{Policy} & \textbf{Key Mechanism} & \textbf{30d Atl-2} & \textbf{Kaggle MAE} \\
+\midrule
+1.\ Starter-Kit & \texttt{pid\_water} / \texttt{pid} (A0) & PID + water reset / mean-zone PID & 0.02458 / 0.02623 & 0.07414 / 0.06753 \\
+2.\ Model-Free RL & PID + PPO (8192) & 24-feat obs, 5D residual, occ/125 & 0.02628 & 0.06703 \\
+\midrule
+\multirow{5}{*}{3.\ Dual-Max PI} & A2 (unsm.) / A1 / A3 & Unsmoothed / 24/7 band + smooth & -- & 0.07872 / 0.03904 / 0.03910 \\
+ & A4 (smooth) / A5 & Zone dual-max PI / $+3$\,K setback & -- & 0.02660 / 0.01489 \\
+ & A6 / A6b / A8 & OAT fix / 8\,K opt.\ start / wkend skip & -- & 0.01477 / 0.01449 / 0.01415 \\
+ & A9 / A10 (unsafe) & 12-param ES / 20\,K setback ($+33\%$ reg.) & 0.00371$^\ddagger$ / -- & 0.01380 / 0.01418 \\
+ & A14 (best A) & A9 + 12\,K weekend heating setback & -- & 0.01350 \\
+\midrule
+\multirow{3}{*}{4.\ Demand / Ens.} & KAC Run 4 + OAT & PID-water + 6h OAT forecast & 0.02217 & 0.04711 \\
+ & SADR v14 / + SH & Area-scaled PI / + 24h sustained-heat & 0.00357 / 0.00357 & 0.01019 / 0.01016 \\
+ & CtrlX + SH / + FlowMix & Residual ens.\ + RLS + SH / flow mix & 0.00274 / 0.00274$^*$ & 0.00983 / 0.00982 \\
+\midrule
+\multirow{3}{*}{5.\ Grey-Box / POMDP} & 2-Regime Ref.\ / pre-v4 & Grey-box HBD (cold/mild) / Optuna hot & 0.00263$^\ddagger$ / -- & 0.00946$^\dagger$ / 0.00950 \\
+ & \textbf{Safe-HBD v4} & 3-regime safe + 4 fixes & 0.00263$^\ddagger$ & 0.00942 \\
+ & \textbf{SG-POMDP-MPC} & Graph RLS + Exact-DP + Pontryagin + 2-pass & \textbf{0.00259}$^\ddagger$ & \textbf{0.00937} \\
+\bottomrule
+\end{tabularx}
+\vspace{2pt}
+\parbox{\textwidth}{\tiny $^*$30d \texttt{atlanta\_2}: 0.002735 vs.\ 0.002743 ($-0.27\%$). $^\dagger$Public 2-regime ref. $^\ddagger$8,640-step \texttt{atlanta\_2}: A9 0.003711, 2-Regime Ref.\ and v4 0.002628, SG-POMDP 0.002588 ($-1.52\%$). Kaggle: 0.00937 ($-0.53\%$ vs.\ v4, $-86.12\%$ vs.\ PID).}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[x=0.92cm,y=0.90cm]
+  \draw[gray!25, dashed] (0,2.868) -- (13.0,2.868);
+  \draw[gray!25, dashed] (0,2.128) -- (13.0,2.128);
+  \draw[gray!25, dashed] (0,1.211) -- (13.0,1.211);
+  \draw[gray!25, dashed] (0,0.295) -- (13.0,0.295);
+
+  \draw[thick, ->] (0,0) -- (13.3,0);
+  \draw[thick, ->] (0,0) -- (0,3.45) node[above right, font=\scriptsize\bfseries] {Kaggle Public MAE (lower is better, log scale)};
+
+  \foreach \y/\lbl in {2.868/0.070, 2.128/0.040, 1.211/0.020, 0.295/0.010} {
+    \draw (-0.08,\y) -- (0.08,\y);
+    \node[left, font=\scriptsize] at (-0.1,\y) {\lbl};
+  }
+
+  \draw[accentblue, very thick]
+    (0.5,2.944) -- (1.45,2.820) -- (2.4,2.810) -- (3.35,2.344) -- (4.3,2.096) --
+    (5.25,1.588) -- (6.2,0.821) -- (7.15,0.692) -- (8.1,0.320) -- (9.05,0.316) --
+    (10.0,0.271) -- (11.15,0.216) -- (12.3,0.209);
+
+  \fill[accentred] (4.8,3.023) circle (2.3pt) node[right, font=\tiny, accentred] {A2 (0.0787, unsm.)};
+  \fill[accentred] (7.65,0.757) circle (2.3pt) node[above right, font=\tiny, accentred, xshift=-2pt] {A10 (0.0142, unsafe)};
+
+  \foreach \x/\y in {0.5/2.944, 1.45/2.820, 2.4/2.810, 3.35/2.344, 4.3/2.096, 5.25/1.588, 6.2/0.821, 7.15/0.692, 8.1/0.320, 9.05/0.316, 10.0/0.271, 11.15/0.216} {
+    \fill[accentblue] (\x,\y) circle (2.2pt);
+  }
+  \fill[accentteal] (12.3,0.209) circle (3.0pt);
+  \node[above, font=\scriptsize\bfseries, accentteal] (sgtag) at (11.35,1.42) {SG-POMDP (0.00937)};
+  \draw[->, thin, accentteal] (sgtag.south) -- (12.26,0.30);
+
+  \node[above, font=\tiny, accentblue] at (0.55,2.99) {0.0741};
+  \node[above right, font=\tiny, accentblue] at (5.25,1.59) {0.0266};
+  \node[below left, font=\tiny, accentblue] at (6.2,0.80) {0.0149};
+  \node[above, font=\tiny, accentblue] at (8.1,0.37) {0.0102};
+  \node[above, font=\tiny, accentblue] at (11.0,0.30) {0.00942};
+
+  \foreach \x/\lbl in {0.5/PID-W, 1.45/PID, 2.4/PPO, 3.35/KAC, 4.3/A1, 5.25/A4, 6.2/A5, 7.15/A14, 8.1/SADR, 9.05/SADR+SH, 10.0/CtrlX, 11.15/HBD v4, 12.3/SG-POMDP} {
+    \draw (\x,0.06) -- (\x,-0.06);
+    \node[below, rotate=42, anchor=east, font=\fontsize{5.8pt}{6.8pt}\selectfont, inner sep=1pt] at (\x,-0.10) {\lbl};
+  }
+  \node[below, font=\scriptsize] at (6.6,-1.35) {Controller Iteration / Baseline Family};
+\end{tikzpicture}
+\caption{Verified Kaggle public MAE trajectory across all five controller families (log scale, lower is better). Structural shifts---zone dual-max PI (A4--A5), demand-reset/ensemble (SADR, CtrlX), and grey-box/POMDP dispatch (Safe-HBD v4: 0.00942 to SG-POMDP-MPC: 0.00937, $-86.12\%$ vs.\ PID)---dominate parameter tuning. Red points mark rejected regressions.}
+\label{fig:traj}
+\end{figure}
+
+\subsection{Paired local benchmarks and weighted loss decomposition (RQ2)}
+Table~\ref{tab:paired} groups strictly paired 7-day (2,016-step) local suites for weighted reward-component decomposition (comfort regret 60\%, energy cost 20\%, carbon emissions 20\%), visualized in Figure~\ref{fig:decomp} (full 10-scenario and 30-day paired comparisons for SG-POMDP-MPC appear in Table~\ref{tab:sg10}).
+
+\begin{table}[!htbp]
+\centering
+\caption{Strictly paired 7-day (2,016-step) local benchmarks grouped by identical scenario suite (lower MAE is better). No values are compared across different suites.}
+\label{tab:paired}
+\fontsize{7.0pt}{8.4pt}\selectfont
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\textwidth}{@{} l L r r r r @{}}
+\toprule
+\textbf{Suite} & \textbf{Policy} & \textbf{Mean MAE} & \textbf{Comfort (60\%)} & \textbf{Energy (20\%)} & \textbf{Carbon (20\%)} \\
+\midrule
+\multicolumn{6}{@{}l@{}}{\emph{(a) 4-Scenario RL Diagnostic Suite (Phx1, Den5, Sgp7, Fbk2; 2,016 steps)}} \\
+4-scen & PID + PPO (8192) / \texttt{pid\_water} & 0.07514 / 0.06547 & 0.05346 / 0.04442$^*$ & 0.01188 / 0.01101 & 0.00980 / 0.01005 \\
+\midrule
+\multicolumn{6}{@{}l@{}}{\emph{(b) \texttt{dev10} Hard Benchmark (10 scenarios, 2,016 steps / 1 week)}} \\
+dev10 & PID (A0) / A3 (\texttt{a1\_like}) & 0.13000 / 0.03610 & -- & -- & -- \\
+dev10 & A4 (smooth) / A5 ($+3$\,K setback)$^\dagger$ & 0.01783 / 0.01610 & 0.00114 / 0.00156 & 0.00840 / 0.00760 & 0.00820 / 0.00700 \\
+dev10 & A8 (Dual-Max + opt.\ start + wkend) & 0.01508 & 0.00186 (12.3\%) & 0.00710 & 0.00612 \\
+dev10 & \textbf{HBD (pruned dispatch)} & \textbf{0.00944} & \textbf{0.00011 (1.2\%)} & \textbf{0.00487} & \textbf{0.00446} \\
+\midrule
+\multicolumn{6}{@{}l@{}}{\emph{(c) 7-Scenario Multi-Climate Verification Suite (Fbk1, Fbk2, Atl2, Den6, Phx3, Phx4, Sgp8; 2,016 steps)}} \\
+7-scen & 2-Regime Ref.\ / HBD (pre-v4) & 0.010756 / 0.010712 & -- & -- & -- \\
+7-scen & \textbf{Safe-HBD v4} & \textbf{0.010706} & \textbf{0.00015 (1.4\%)} & \textbf{0.00471} & \textbf{0.00585} \\
+\bottomrule
+\end{tabularx}
+\vspace{2pt}
+\parbox{\textwidth}{\tiny $^*$Comfort share: 71.1\% (PID + PPO) vs.\ 67.8\% (\texttt{pid\_water}). $^\dagger$Energy and carbon components for A4 and A5 were logged at 4-decimal precision (0.0084, 0.0082 and 0.0076, 0.0070), accounting for the minor rounding difference (up to 0.00009) against the 5-decimal Mean MAE.}
+\end{table}
+
+Figure~\ref{fig:decomp} illustrates the shift from comfort failure to energy optimization: mean-zone PID + PPO and \texttt{pid\_water} lose 68--71\% to comfort regret, zone dual-max PI (A4--A8) compresses comfort loss to 6--12\%, and HBD cuts \texttt{dev10} MAE by 37.4\% vs.\ A8 (0.01508 to 0.00944) simultaneously across comfort ($16.6\times$ lower), energy ($-31.4\%$), and carbon ($-27.2\%$) by shutting AHUs off over 60\% of steps and releasing departed zones.
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[x=1.02cm,y=0.88cm]
+  \foreach \y/\lbl in {0.5/0.01, 1.0/0.02, 2.0/0.04, 3.0/0.06, 4.0/0.08} {
+    \draw[gray!25, dashed] (0,\y) -- (11.5,\y);
+    \draw (-0.08,\y) -- (0.08,\y);
+    \node[left, font=\scriptsize] at (-0.1,\y) {\lbl};
+  }
+  \draw[thick, ->] (0,0) -- (11.8,0);
+  \draw[thick, ->] (0,0) -- (0,4.35) node[above right, font=\scriptsize\bfseries] {Weighted Mean MAE (lower is better)};
+
+  \draw[dotted, thick, gray] (3.2,0) -- (3.2,4.25);
+  \draw[dotted, thick, gray] (9.1,0) -- (9.1,4.25);
+  \node[font=\tiny\bfseries, gray!80!black] at (1.6,4.18) {4-scen (2,016 steps)};
+  \node[font=\tiny\bfseries, gray!80!black] at (6.15,4.18) {\texttt{dev10} (2,016 steps)};
+  \node[font=\tiny\bfseries, gray!80!black] at (10.35,4.18) {7-scen (2,016)};
+
+  \fill[accentred!80] (0.5,0) rectangle (1.2,2.673);
+  \fill[accentblue!80] (0.5,2.673) rectangle (1.2,3.267);
+  \fill[accentamber!85] (0.5,3.267) rectangle (1.2,3.757);
+  \node[above, font=\tiny] at (0.85,3.76) {0.0751};
+  \node[below, font=\tiny] at (0.85,-0.06) {PID+PPO};
+
+  \fill[accentred!80] (1.9,0) rectangle (2.6,2.221);
+  \fill[accentblue!80] (1.9,2.221) rectangle (2.6,2.771);
+  \fill[accentamber!85] (1.9,2.771) rectangle (2.6,3.274);
+  \node[above, font=\tiny] at (2.25,3.28) {0.0655};
+  \node[below, font=\tiny] at (2.25,-0.06) {\texttt{pid\_water}};
+
+  \fill[accentred!80] (3.8,0) rectangle (4.5,0.057);
+  \fill[accentblue!80] (3.8,0.057) rectangle (4.5,0.477);
+  \fill[accentamber!85] (3.8,0.477) rectangle (4.5,0.887);
+  \node[above, font=\tiny] at (4.15,0.89) {0.0178};
+  \node[below, font=\tiny] at (4.15,-0.06) {A4};
+
+  \fill[accentred!80] (5.05,0) rectangle (5.75,0.078);
+  \fill[accentblue!80] (5.05,0.078) rectangle (5.75,0.458);
+  \fill[accentamber!85] (5.05,0.458) rectangle (5.75,0.808);
+  \node[above, font=\tiny] at (5.4,0.81) {0.0161};
+  \node[below, font=\tiny] at (5.4,-0.06) {A5};
+
+  \fill[accentred!80] (6.3,0) rectangle (7.0,0.093);
+  \fill[accentblue!80] (6.3,0.093) rectangle (7.0,0.448);
+  \fill[accentamber!85] (6.3,0.448) rectangle (7.0,0.754);
+  \node[above, font=\tiny] at (6.65,0.76) {0.0151};
+  \node[below, font=\tiny] at (6.65,-0.06) {A8};
+
+  \fill[accentred!80] (7.6,0) rectangle (8.3,0.006);
+  \fill[accentblue!80] (7.6,0.006) rectangle (8.3,0.250);
+  \fill[accentamber!85] (7.6,0.250) rectangle (8.3,0.473);
+  \node[above, font=\tiny\bfseries, accentteal] at (7.95,0.48) {0.0094};
+  \node[below, font=\tiny\bfseries, accentteal] at (7.95,-0.06) {HBD};
+
+  \fill[accentred!80] (9.95,0) rectangle (10.65,0.008);
+  \fill[accentblue!80] (9.95,0.008) rectangle (10.65,0.244);
+  \fill[accentamber!85] (9.95,0.244) rectangle (10.65,0.537);
+  \node[above, font=\tiny\bfseries, accentteal] at (10.30,0.54) {0.0107};
+  \node[below, font=\tiny\bfseries, accentteal] at (10.30,-0.06) {Safe-HBD v4};
+
+  \draw[fill=white, draw=gray!45, rounded corners=2pt] (3.75,2.20) rectangle (8.65,3.72);
+  \fill[accentred!80] (3.95,3.34) rectangle (4.28,3.52);
+  \node[right, font=\scriptsize] at (4.36,3.43) {Comfort regret (60\%)};
+  \fill[accentblue!80] (3.95,2.82) rectangle (4.28,3.00);
+  \node[right, font=\scriptsize] at (4.36,2.91) {Energy cost (20\%)};
+  \fill[accentamber!85] (3.95,2.30) rectangle (4.28,2.48);
+  \node[right, font=\scriptsize] at (4.36,2.39) {Carbon emissions (20\%)};
+\end{tikzpicture}
+\caption{Weighted reward-loss decomposition across controller families. Mean-zone controllers lose $\sim 70\%$ to comfort regret; zone dual-max PI (A4--A8) compresses comfort loss sharply; HBD cuts \texttt{dev10} comfort regret $16.6\times$ vs.\ A8 (0.00186 to 0.00011) plus 31\% in energy/carbon. Vertical dotted lines separate distinct suites (4-scen, \texttt{dev10}, 7-scen); compare bars only within each panel.}
+\label{fig:decomp}
+\end{figure}
+
+\subsection{Ablation studies, module isolation, and multi-climate verification (RQ3, RQ4)}
+Table~\ref{tab:ablation} consolidates our key ML/physics ablations and falsification studies across Residual PPO, A-series smoothing/MPC, grid pruning, Safe-HBD v4's hot-regime safety study, and SG-POMDP-MPC's physical falsification and offline occupancy calibration. Table~\ref{tab:modules} isolates the four core extensions of SG-POMDP-MPC via leave-one-module-out ablations on the dominant deep-winter MAE driver \texttt{b1/fairbanks\_1} (2,016 steps, 41.6\% of 10-scenario MAE), alongside full-system 10-scenario and component-diagnostic evidence, while Table~\ref{tab:sg10} reports per-scenario results across 6 buildings, unseen \texttt{minneapolis} weather, and 30-day horizons (7-climate scaling of Safe-HBD v4 is detailed in Table~\ref{tab:v4_7scen}, Appendix~\ref{app:alg}).
+
+\begin{table}[!htbp]
+\centering
+\caption{Key ablation and falsification studies isolating each ML and physical design decision.}
+\label{tab:ablation}
+\fontsize{6.8pt}{8.2pt}\selectfont
+\setlength{\tabcolsep}{2.6pt}
+\begin{tabularx}{\textwidth}{@{} p{2.85cm} p{1.65cm} p{2.25cm} p{1.65cm} L @{}}
+\toprule
+\textbf{Ablation / Falsification Group} & \textbf{Suite (Steps)} & \textbf{Metric} & \textbf{Change vs.\ Ref.} & \textbf{Key Finding} \\
+\midrule
+\multicolumn{5}{@{}l@{}}{\emph{(a) Residual PPO Feature Scaling (3-scen validation, 2,016 steps; reward gain vs.\ PID, higher is better)}} \\
+\texttt{occupancy\_scale} 1.0 vs.\ 125.0 & 3-scen val & $+1.50$ to $+5.11$ & $+241\%$ & Saturation 54.3\% to 0\%; better transfer \\
+\midrule
+\multicolumn{5}{@{}l@{}}{\emph{(b) Action Smoothing Across Controller Families (\texttt{dev10}, 2,016 steps; MAE, lower is better)}} \\
+PID / A3 \texttt{comfort\_only} & \texttt{dev10} & 0.1300 / 0.1406 & $+8.2\%$ & 24/7 band alone hurts \\
+A3 \texttt{smooth\_only} / A4 smooth & \texttt{dev10} & 0.0436 / 0.0178 & $-66.5\%$ / $-86.3\%$ & Smoothing essential across families \\
+\midrule
+\multicolumn{5}{@{}l@{}}{\emph{(c) Linear Ridge MPC vs.\ Persistence (1-hour temperature forecast MAE in K, lower is better)}} \\
+Persistence vs.\ Ridge (\texttt{fbk\_1/phx\_5/den\_8}) & 30\% test split & 0.375/0.547; 0.074/0.206; 0.274/0.278\,K & $+45.9\%$ / $+178\%$ / $+1.3\%$ & Worse in all 3 climates; rejected \\
+\midrule
+\multicolumn{5}{@{}l@{}}{\emph{(d) HBD Dynamic Grid Pruning (\texttt{dev10}, 2,016 steps; MAE, lower is better)}} \\
+\texttt{hbd:no\_prune} (360) vs.\ \texttt{hbd:default} & \texttt{dev10} & 0.009444 / 0.009441 & $-0.03\%$ & 75--191 avg pts ($\sim 50\%$ speedup) \\
+\midrule
+\multicolumn{5}{@{}l@{}}{\emph{(e) Safe-HBD v4 Hot-Regime Overfitting Study (Phx4, Phx3, Den6, Sgp8; 2,016 steps; MAE, lower is better)}} \\
+2-Regime Ref.\ / v4 w/o hot & 4 hot/warm & 0.005755 / 0.005755 & 0.00\% & Shortfall = 0.39\,K-steps \\
+v4 + Optuna hot (rejected) & 4 hot/warm & 0.005690 & $-1.13\%$ & 5.50\,K-steps ($15.7\times$ spike!) \\
+\textbf{Safe-HBD v4 (safe hot)} & 4 hot/warm & \textbf{0.005699} & $-0.97\%$ & \textbf{0.35\,K-steps (safer than ref.)} \\
+\midrule
+\multicolumn{5}{@{}l@{}}{\emph{(f) SG-POMDP-MPC Physical Falsification (MAE, lower is better)}} \\
+AHU pulse-charging (rejected) & Fbk1/Phx5 (864) & 2-scen MAE & $+12.7\text{--}45.1\%$ & Falsified (cubic fan power + mass loss) \\
+\midrule
+\multicolumn{5}{@{}l@{}}{\emph{(g) SG-POMDP-MPC Offline LOSO Occupancy Calibration (Recall, higher is better)}} \\
+Exact-DP LOSO scorer & 4 climates offline & Recall 0.745 & $+0.20\text{--}0.54$ R & Precision 1.000, 0 FP across all 4 climates \\
+\bottomrule
+\end{tabularx}
+\vspace{2pt}
+\parbox{\textwidth}{\tiny Note (e): Shortfall measures cumulative post-dispatch comfort-band violations (in Kelvin-steps) over active AHU steps.}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\caption{Leave-one-module-out ablation of SG-POMDP-MPC's four core extensions on the dominant MAE driver \texttt{b1/fairbanks\_1} (2,016 steps = 7 days, 41.6\% of 10-scenario total MAE; lower is better), alongside 10-scenario and component-diagnostic evidence.}
+\label{tab:modules}
+\fontsize{7.0pt}{8.4pt}\selectfont
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\textwidth}{@{} p{4.35cm} r r L @{}}
+\toprule
+\textbf{Configuration} & \textbf{\texttt{fbk\_1} MAE} & \textbf{vs.\ Full} & \textbf{10-Scen / Component Evidence} \\
+\midrule
+\textbf{SG-POMDP-MPC (Full, all 4 modules)} & \textbf{0.037921} & 0.00\% & 10-scen 0.009110 ($-0.45\%$, $9/10$ wins); 0.00937 Kaggle \\
+w/o Spatial-Graph Differential RLS & 0.037945 & $+0.06\%$ & Higher gas/carbon; graph cuts \texttt{fbk\_1} innov.\ $-7.1\%$ \\
+w/o Exact-DP Occupancy (revert to MAD) & 0.038080 & $+0.42\%$ & Offline Recall 0.745 vs.\ 0.210--0.542 ($P=1.0$, 0 FP) \\
+w/o Pontryagin Sprint (\texttt{precond=False}) & 0.038113 & $+0.51\%$ & Comfort (60\%) 0.00075 vs.\ 0.00010; $-1.22\%$ on 4-clim.\ diag. \\
+w/o Exact Continuous/2-Pass Solver & 0.039273 & $+3.57\%$ & Largest drop (Comfort 0.00162); $-0.15\%$ on 3-clim.\ diag. \\
+\midrule
+Safe-HBD v4 (Base, all 4 modules removed) & 0.037721 & $-0.53\%$ & 10-scen 0.009151 (0.00\%); 0.00942 Kaggle baseline \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\caption{Paired evaluation of final packaged SG-POMDP-MPC (\texttt{sg\_pomdp:default}) vs.\ Safe-HBD v4 across 6 buildings, 2 unseen \texttt{minneapolis} weather traces (\texttt{minn\_1/5} on seen topologies \texttt{b1}/\texttt{b4}; 7d = 2,016 steps), and 2 full-month rollouts (30d = 8,640 steps). All \texttt{b1/fairbanks\_1} values match Tables~\ref{tab:modules} and~\ref{tab:v4_7scen} identically.}
+\label{tab:sg10}
+\fontsize{7.0pt}{8.4pt}\selectfont
+\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}l r r r r r@{}}
+\toprule
+\textbf{Scenario (Horizon)} & \textbf{HBD v4 MAE} & \textbf{SG-POMDP MAE} & \textbf{Change (\%)} & \textbf{SG Releases} & \textbf{SG ms/step} \\
+\midrule
+\texttt{b1/fairbanks\_1} (7d) & 0.037721 & 0.037921 & $+0.53$ & 1,704 & 3.43 \\
+\texttt{b2/fairbanks\_2} (7d, 85z) & 0.013776 & \textbf{0.013571} & $-1.49$ & 5,099 & 11.27 \\
+\texttt{b1/atlanta\_2} (7d) & 0.000646 & \textbf{0.000628} & $-2.84$ & 4,414 & 3.48 \\
+\texttt{b4/denver\_2} (7d, cap=1) & 0.002893 & \textbf{0.002828} & $-2.24$ & 9,775 & 4.67 \\
+\texttt{b8/denver\_6} (7d) & 0.003521 & \textbf{0.003445} & $-2.17$ & 3,452 & 2.64 \\
+\texttt{b7/phoenix\_3} (7d) & 0.004250 & \textbf{0.004123} & $-2.98$ & 5,950 & 2.83 \\
+\texttt{b8/phoenix\_4} (7d) & 0.008447 & \textbf{0.008446} & $-0.01$ & 3,509 & 3.05 \\
+\texttt{b5/singapore\_4} (7d, 79z) & 0.005018 & \textbf{0.004985} & $-0.66$ & 8,149 & 6.89 \\
+Unseen \texttt{b1/minn\_1} (7d) & 0.013034 & \textbf{0.012967} & $-0.52$ & 3,705 & 4.61 \\
+Unseen \texttt{b4/minn\_5} (7d) & 0.002202 & \textbf{0.002182} & $-0.92$ & 10,090 & 4.03 \\
+\midrule
+\textbf{10-Scenario Mean (7d)} & 0.009151 & \textbf{0.009110} & \textbf{$-0.45$} & 5,585 & 4.69 \\
+\textbf{2-Unseen Mean (7d)} & 0.007618 & \textbf{0.007574} & \textbf{$-0.57$} & 6,898 & 4.32 \\
+\midrule
+\texttt{b7/phoenix\_3} (30d, 8,640) & 0.005304 & \textbf{0.005151} & \textbf{$-2.88$} & 26,038 & 2.92 \\
+Unseen \texttt{b1/minn\_1} (30d) & 0.023986 & \textbf{0.023824} & \textbf{$-0.68$} & 10,896 & 4.20 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\FloatBarrier
+
+Table~\ref{tab:sg10} confirms consistent cross-climate transfer: SG-POMDP-MPC beats Safe-HBD v4 on $9/10$ 7-day scenarios ($-0.45\%$ mean MAE), wins both unseen \texttt{minneapolis} weather traces on seen topologies \texttt{b1}/\texttt{b4} ($-0.57\%$), and sustains its advantage over all three 30-day rollouts ($-1.52\%$ on \texttt{atlanta\_2} in Table~\ref{tab:kaggle}; $-2.88\%$ on \texttt{phoenix\_3}; $-0.68\%$ on unseen 30-day \texttt{minneapolis\_1}, adding only $+11$\,s/30d while cutting weighted comfort MAE by 54.4\% from 0.000358 to 0.000163). Across the 10-scenario suite, mean weighted comfort MAE also drops by 23.3\% (0.000124 to 0.000095), driven largely by the 85-zone \texttt{b2/fairbanks\_2} building; on smaller scenarios, modest comfort-margin trade-offs from empty-room release and delayed sprint preconditioning are more than offset by energy and carbon savings. The lone overall MAE regression on \texttt{b1/fairbanks\_1} ($+0.53\%$, matching Table~\ref{tab:modules}) arises under extreme arctic thermal-mass inertia, where delayed per-zone Pontryagin sprint recovery incurs a slightly higher peak reheat load than earlier linear preheating. Overall, the 10-scenario paired gain ($-0.45\%$) aligns closely in direction and magnitude with the public leaderboard gain ($-0.53\%$, bounded within $-0.64\%$ to $-0.42\%$ under 5-decimal Kaggle rounding).
+
+\section{Limitations, broader impact, and conclusion}
+
+\textbf{Limitations.} All benchmarks occur in a deterministic simulator without sensor drift or manual overrides, and Kaggle private leaderboard scores remain sealed until competition close. Although all hyperparameter tuning, regime-safety screening (Optuna hot), negative ablations (A11--A13), and SG-POMDP-MPC module selections were decided strictly on local suites and unseen \texttt{minneapolis} weather, submitting sequential milestone controllers over the course of the competition means that definitive zero-shot generalization awaits evaluation on the sealed Kaggle Private Leaderboard (never observed during development). Finally, SG-POMDP-MPC's occupancy filter relies on an analytical Student-$t$ likelihood and integer building-wide counts (70\,W/person, with fail-safe lockout on non-integer counts); replacing it with a learned multi-step occupancy scorer or trajectory value function remains promising future work, especially for arctic thermal-mass recovery (\texttt{fairbanks\_1}).
+
+\textbf{Broader impact.} Zero-shot cross-building HVAC control reduces commercial energy and carbon footprints without per-building commissioning, while hot-climate comfort weights, deep-winter preheat protection, conservation-law gating, and \texttt{ActionSanitizer} bounds mitigate equipment wear and occupant discomfort.
+
+\textbf{Conclusion.} Across five controller families---PID, 5D Residual PPO, zone Dual-Max PI with ES tuning and weekend setback (A14: 0.01350), demand-reset/ensemble references, Safe-HBD v4 (0.00942), and SG-POMDP-MPC---we cut Kaggle public-test MAE by 86.12\% (0.06753 to 0.00937). While the largest single-family leap comes from grey-box Heat-Balance Dispatch (0.01350 to 0.00942), extending dispatch with spatial-graph RLS, conservation-law exact-DP occupancy sensing, Pontryagin latched preconditioning, and 2-pass continuous/flow-weighted optimization yields consistent further gains across unseen weather traces and 30-day horizons in pure offline NumPy.
+
+\begin{thebibliography}{11}
+\small
+
+\bibitem{goldfeder2026smartbuildings}
+Judah Goldfeder, Ayush Rai, Philippe Martin Wyder, Na Li, Victoria Dean, Donna Vakalis, Jiong Lin, Bing Dong, Michael~J.\ Rossetti, J.~Nathan Kutz, Sohei Arisaka, John Sipple, Hod Lipson, Yoshua Bengio, Sohier Dane, and Mar\'{\i}a Cruz.
+\newblock Smart Buildings Competition.
+\newblock Kaggle / NeurIPS 2026 Competition, \url{https://www.kaggle.com/competitions/neurips-2026-smart-buildings}, 2026.
+
+\bibitem{schulman2017ppo}
+John Schulman, Filip Wolski, Prafulla Dhariwal, Alec Radford, and Oleg Klimov.
+\newblock Proximal policy optimization algorithms.
+\newblock \emph{arXiv preprint arXiv:1707.06347}, 2017.
+
+\bibitem{kaelbling1998pomdp}
+Leslie~Pack Kaelbling, Michael~L.\ Littman, and Anthony~R.\ Cassandra.
+\newblock Planning and acting in partially observable stochastic domains.
+\newblock \emph{Artificial Intelligence}, 101(1--2):99--134, 1998.
+
+\bibitem{drgona2020mpc}
+J\'an Drgo\v{n}a, Javier Arroyo, Iago Cupeiro Figueroa, David Blum, Krzysztof Arendt, Donghun Kim, Enric Perarnau Oll\'e, Juraj Oravec, Michael Wetter, Draguna~L.\ Vrabie, and Lieve Helsen.
+\newblock All you need to know about model predictive control for buildings.
+\newblock \emph{Annual Reviews in Control}, 50:190--232, 2020.
+
+\bibitem{ashrae2021g36}
+ASHRAE.
+\newblock \emph{ASHRAE Guideline 36-2021: High-Performance Sequences of Operation for HVAC Systems}.
+\newblock American Society of Heating, Refrigerating and Air-Conditioning Engineers, 2021.
+
+\bibitem{bacher2011rc}
+Peder Bacher and Henrik Madsen.
+\newblock Identifying suitable models for the heat dynamics of buildings.
+\newblock \emph{Energy and Buildings}, 43(7):1511--1522, 2011.
+
+\bibitem{astrom1995adaptive}
+Karl~J.\ \AA{}str\"om and Bj\"orn Wittenmark.
+\newblock \emph{Adaptive Control}.
+\newblock Addison-Wesley, 2nd edition, 1995.
+
+\bibitem{pontryagin1962optimal}
+Lev~S.\ Pontryagin, Vladimir~G.\ Boltyanskii, Revaz~V.\ Gamkrelidze, and Evgenii~F.\ Mishchenko.
+\newblock \emph{The Mathematical Theory of Optimal Processes}.
+\newblock Interscience Publishers, 1962.
+
+\bibitem{hansen2016cmaes}
+Nikolaus Hansen.
+\newblock The CMA evolution strategy: A tutorial.
+\newblock \emph{arXiv preprint arXiv:1604.00772}, 2016.
+
+\bibitem{akiba2019optuna}
+Takuya Akiba, Shotaro Sano, Toshihiko Yanase, Takeru Ohta, and Masanori Koyama.
+\newblock Optuna: A next-generation hyperparameter optimization framework.
+\newblock In \emph{Proceedings of the 25th ACM SIGKDD International Conference on Knowledge Discovery \& Data Mining}, pages 2623--2631, 2019.
+
+\bibitem{raffin2021sb3}
+Antonin Raffin, Ashley Hill, Adam Gleave, Anssi Kanervisto, Maximilian Ernestus, and Noah Dormann.
+\newblock Stable-Baselines3: Reliable reinforcement learning implementations.
+\newblock \emph{Journal of Machine Learning Research}, 22(268):1--8, 2021.
+
+\end{thebibliography}
+
+\clearpage
+\appendix
+
+\section{Structural invariance and feasibility summary}
+\label{app:proof}
+Under valid building metadata (consistent semantic field names, AHU--zone assignments, and action specifications), both \texttt{HybridHBDPolicy} and \texttt{SGPOMDPPolicy} satisfy three structural properties:
+\begin{enumerate}
+  \item \textbf{Architectural size invariance:} All per-zone state arrays (thermal observer states, occupancy beliefs, preconditioning latches, and spatial-graph geometry) are dynamically allocated at reset from metadata, and dispatch loops over the building's AHU count with no fixed-dimension weight matrices. Both policies are therefore architecturally applicable to arbitrary AHU and zone counts without retraining (noting that structural applicability guarantees execution compatibility rather than statistical performance generalization).
+  \item \textbf{Within-AHU permutation equivariance:} Floor areas, exterior perimeters, and shared-wall adjacencies are indexed by zone name. Because the graph heat-transfer update, exact Forward-Backward DP occupancy marginalization, flow-weighted return-air mixing, and AHU/hot-water dispatch reductions depend on zones only through symmetric sums and maxima, permuting zone indices within any AHU group leaves optimal AHU and pump setpoints unchanged while permuting zone damper and valve commands correspondingly.
+  \item \textbf{Bound feasibility:} \texttt{TransferPolicy} wraps policy execution with last-valid-action exception fallback and \texttt{ActionSanitizer}, which enforces exact target shapes, replaces non-finite values with zero, rounds discrete switches, clips continuous commands strictly into simulator bounds, and casts outputs to required data types.
+\end{enumerate}
+
+\section{Algorithm and supplementary experimental results}
+\label{app:alg}
+
+\begin{algorithm}[H]
+\caption{Online step execution of SG-POMDP-MPC (extending Safe-HBD v4)}
+\label{alg:sgpomdp}
+\small
+\begin{algorithmic}[1]
+\REQUIRE Building metadata (AHU/zone mappings, \texttt{zone\_map}), action bounds, and 3-regime parameter table (cold, mild, hot).
+\ENSURE Feasible hybrid action (discrete switches and continuous setpoints) at each 5-minute step.
+\STATE Parse semantic indices, zone floor areas, exterior perimeters, and inter-zone shared walls from metadata; initialize the NLMS/RLS thermal observer, occupancy belief state, and mild regime.
+\FOR{each 5-minute step receiving a new observation}
+  \STATE Filter valid OAT sensors, update the 24-hour OAT EMA, and select the active climate regime (cold, mild, or hot) with 4\,K hysteresis ($-16^\circ\text{C}$ and $22^\circ\text{C}$ thresholds).
+  \STATE Update the grey-box NLMS and spatial-graph differential RLS observer, roll forward one step for lag compensation, and update the full-day Exact-DP occupancy belief (applying Binomial diffusion on noisy or mode-switch arrivals).
+  \STATE Compute per-zone target temperature bands using exact 18:55 shutoff and end-of-day taper, free-economizer morning precooling, two-tier inverse-occupancy afternoon release, or per-zone Pontryagin latched sprint preconditioning.
+  \STATE For each AHU: prune the discrete operating grid, refine the top-4 coarse candidates continuously in Pass~2 with exact flow-weighted return air and time-of-use electric/gas weights, and select the minimum-cost active tuple or shut the AHU off.
+  \STATE Re-dispatch heating AHUs under coupled multi-AHU hot-water pump pressure, set reheat valves and boiler setpoint, and sanitize the final action via \texttt{ActionSanitizer}.
+\ENDFOR
+\end{algorithmic}
+\end{algorithm}
+
+\begin{table}[H]
+\centering
+\caption{Per-scenario verification of Safe-HBD v4 on the 7-scenario multi-climate suite (2,016 steps). Wins/ties $7/7$ scenarios vs.\ the 2-regime reference and cuts grid evaluations from 360 to 72--265 points/call. Weighted component columns (Comfort 60\%, Energy 20\%, Carbon 20\%) are non-negative MAE contributions summing to v4 MAE, matching Table~\ref{tab:paired}(c).}
+\label{tab:v4_7scen}
+\resizebox{\textwidth}{!}{%
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}l r r r r r r r r@{}}
+\toprule
+\textbf{Scenario} & \textbf{Ref.\ MAE} & \textbf{v4 MAE} & \textbf{Change (\%)} & \textbf{Comfort (60\%)} & \textbf{Energy (20\%)} & \textbf{Carbon (20\%)} & \textbf{Avg Grid} & \textbf{Regime (C/M/H)} \\
+\midrule
+\texttt{b1/fairbanks\_1} & 0.037850 & 0.037721 & $-0.34$ & 0.00009 & 0.01065 & 0.02698 & 72.1 & 0.60 / 0.40 / 0.00 \\
+\texttt{b2/fairbanks\_2} & 0.013776 & 0.013776 & 0.00 & 0.00051 & 0.00376 & 0.00951 & 115.2 & 0.36 / 0.64 / 0.00 \\
+\texttt{b1/atlanta\_2} & 0.000646 & 0.000646 & $-0.01$ & 0.00003 & 0.00045 & 0.00017 & 264.8 & 0.00 / 1.00 / 0.00 \\
+\texttt{b8/denver\_6} & 0.003549 & 0.003521 & $-0.78$ & 0.00008 & 0.00279 & 0.00065 & 211.1 & 0.00 / 0.34 / 0.66 \\
+\texttt{b7/phoenix\_3} & 0.004314 & 0.004250 & $-1.50$ & 0.00017 & 0.00330 & 0.00078 & 204.3 & 0.00 / 0.08 / 0.92 \\
+\texttt{b8/phoenix\_4} & 0.008556 & 0.008447 & $-1.27$ & 0.00009 & 0.00679 & 0.00157 & 181.4 & 0.00 / 0.00 / 1.00 \\
+\texttt{b1/singapore\_8} & 0.006602 & 0.006578 & $-0.36$ & 0.00007 & 0.00523 & 0.00127 & 179.2 & 0.00 / 0.00 / 1.00 \\
+\midrule
+\textbf{7-Scenario Mean} & 0.010756 & \textbf{0.010706} & \textbf{$-0.47$} & 0.00015 & 0.00471 & 0.00585 & 175.4 & 3 regimes active \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\section{Hyperparameters and compute budget}
+Table~\ref{tab:params} lists all 23 regime parameters of Safe-HBD v4 (\path{smart_buildings/baselines/hbd_policy.py}) alongside the rejected Optuna hot regime. Table~\ref{tab:compute} summarizes training/tuning settings and CPU compute budgets for Residual PPO, Safe-HBD v4, and SG-POMDP-MPC.
+
+\begin{table}[H]
+\centering
+\caption{Complete 23-parameter table for Safe-HBD v4 across mild, cold (below $-16^\circ\text{C}$), and safe hot (above $22^\circ\text{C}$) regimes, compared against the rejected Optuna hot variant.}
+\label{tab:params}
+\fontsize{7.0pt}{8.4pt}\selectfont
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\textwidth}{@{} L r r r r @{}}
+\toprule
+\textbf{Parameter} & \textbf{mild (Base)} & \textbf{cold (v4)} & \textbf{hot Safe (v4)} & \textbf{hot Optuna (Rej.)} \\
+\midrule
+\texttt{COMFORT\_W\_PER\_K} & 34146.45 & 34146.45 & 34146.45 & 22240.97 \\
+\texttt{ELECTRIC\_WEIGHT} & 2.2324 & 2.2324 & 2.2324 & 3.8892 \\
+\texttt{HOT\_WATER\_ACTIVE} (K) & 319.85 & 319.85 & 319.85 & 321.26 \\
+\texttt{HOT\_WATER\_BOOST / IDLE} (K) & 350.0 / 313.51 & 350.0 / 313.51 & 350.0 / 313.51 & 350.0 / 313.65 \\
+\texttt{LEAD\_BASE\_HOURS} (h) & 0.1378 & \textbf{0.2000} & 0.1378 & 0.1553 \\
+\texttt{LEAD\_HOURS\_PER\_K} (h/K) & 0.0000 & \textbf{0.1100} & 0.0000 & 0.0000 \\
+\texttt{LEAD\_MIN / MAX\_HOURS} (h) & 0.7458 / 4.1279 & \textbf{0.5000 / 3.0000} & 0.7458 / 4.1279 & 0.5096 / 2.9327 \\
+\texttt{MARGIN\_SIGMA} & 1.3727 & 1.3727 & \textbf{1.8506} & 1.8506 \\
+\texttt{BASE\_MARGIN / MAX\_MARGIN} (K) & 0.0 / 0.3661 & 0.0 / 0.3661 & 0.0 / 0.3661 & 0.0 / 0.3399 \\
+\texttt{SETBACK\_COLD / WARM} (K) & 13.1961 / 12.4144 & 13.1961 / 12.4144 & 13.1961 / \textbf{14.6534} & 13.1961 / 14.6534 \\
+\texttt{OCC\_RELEASE\_COLD / WARM} (K) & 7.1495 / 10.4640 & 7.1495 / 10.4640 & 7.1495 / \textbf{12.6609} & 7.1495 / 12.6609 \\
+\texttt{EMPTY\_CONFIRM\_HOURS} (h) & 0.25 & 0.25 & 0.25 & 0.25 \\
+\texttt{DISTURBANCE\_RATE / GAIN\_RATE} & 0.8471 / 0.0434 & 0.8471 / 0.0434 & 0.8471 / 0.0434 & 0.8471 / 0.0434 \\
+\texttt{MASS\_RATE / MASS\_W\_PER\_M2K} & 0.0260 / 12.4694 & 0.0260 / 12.4694 & 0.0260 / 12.4694 & 0.0260 / 12.4694 \\
+\texttt{GAIN\_STEP\_W\_PER\_M2} & 6.2900 & 6.2900 & 6.2900 & 6.2900 \\
+\texttt{ZONE\_J\_PER\_M2K} & 3892.27 & 3892.27 & 3892.27 & 3892.27 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Hyperparameter settings and compute budget across Residual PPO, Safe-HBD v4, and SG-POMDP-MPC.}
+\label{tab:compute}
+\fontsize{7.0pt}{8.4pt}\selectfont
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\textwidth}{@{} p{2.55cm} L L L @{}}
+\toprule
+\textbf{Setting / Resource} & \textbf{Residual PPO} & \textbf{Safe-HBD v4} & \textbf{SG-POMDP-MPC (Final)} \\
+\midrule
+Policy architecture & 24-dim obs to 2-layer $\tanh$ MLP & Grey-box NLMS + 360-pt pruned grid & Graph RLS + Exact-DP + Pontryagin + 2-pass \\
+Training / tuning & SB3 PPO (51.2k steps, ckpt 8,192) & Online zero-shot (no checkpoint) & LOSO DP calibration; zero-shot \\
+Occupancy sensing & \texttt{occupancy\_scale} $= 125.0$ & MAD afternoon departure & Full-day Exact-DP + Binomial diff.\ + risk gate \\
+Episode horizon & 2,016 train; 8,640 eval & 2,016 screen; 8,640 full eval & 10-scen (2,016) + 2 unseen + 30d (8,640) \\
+Compute hardware & Kaggle / Local CPU & Local CPU; Kaggle CPU (up to 9h) & Local CPU; Kaggle CPU (up to 9h) \\
+Inference latency & 757\,s / 8,641 steps (\texttt{atlanta\_2}) & 1.3--2.6\,ms/step (policy CPU) & 2.6--11.3\,ms/step ($+11\text{--}30$\,s/30d; $+1.7\text{--}2.9\%$ total wall-time incl.\ sim.) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Assets, licenses, and reproducibility}
+\begin{itemize}
+  \item \textbf{NeurIPS 2026 Smart Buildings Competition Dataset and Simulator:} Official competition environment and procedural generator (\url{https://www.kaggle.com/competitions/neurips-2026-smart-buildings}, CC-BY-NC-SA 4.0) and starter kit (\url{https://github.com/smart-buildings-2026/starter-kit}, Apache License 2.0, built on Google's Smart Buildings Simulator).
+  \item \textbf{Open-Source Reference Controllers:} SADR v14 (MIT License) and CtrlX / KAC (Apache License 2.0), preserved with their original license and notice headers during comparative benchmarking.
+  \item \textbf{Software Stack:} Python 3.12, NumPy 2.0.2, Gymnasium 1.2.0, Stable-Baselines3 2.9.2 / PyTorch CPU (for Residual PPO training only), and Optuna 5.1.0 (for HBD regime ablation). Final SG-POMDP-MPC inference (\texttt{sg\_pomdp-kit.zip}, 310 files; verified by 52 unit tests and a 288-step live \texttt{TransferPolicy} smoke test with 0 errors) requires only NumPy and Python's standard library, running fully offline in \texttt{kaggle\_submission.ipynb}.
+  \item \textbf{Training Topologies \& Verified Kaggle Submissions:} The six training buildings span 2--4 floors and 3, 4, 6, 8, or 9 AHUs (71 continuous + 4 discrete actions on \texttt{building\_train\_8} up to 199 continuous + 10 discrete on \texttt{building\_train\_2}). Key verified Kaggle public submission IDs: \texttt{pid\_water} (59056775), \texttt{pid} (59217396), PID + PPO (59056190), KAC (59071824), SADR v14 / +SH (59088331 / 59154181), CtrlX +SH / +FlowMix (59214575 / 59436272), A1--A10 (59420593--59607314), A14 (59632956), HBD pre-v4 (59652489), Safe-HBD v4 (59695320), and SG-POMDP-MPC (59716491).
+\end{itemize}
+
+\end{document}

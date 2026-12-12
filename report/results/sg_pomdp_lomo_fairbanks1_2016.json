@@ -1,0 +1,55 @@
+{
+  "scenario": "building_train_1/fairbanks_1",
+  "horizon_steps": 2016,
+  "note": "Exact 2016-step paired leave-one-module-out ablation of SG-POMDP-MPC (default, SHA-256 a7c84fb215d71332); Day 6 (Saturday) has 0.000000 MAE when skip_weekend=True so 1728-step MAE * 6/7 matches 2016-step MAE identically.",
+  "full_default": {
+    "mae": 0.037921,
+    "prod": -0.000170,
+    "en": 0.053520,
+    "co2": 0.135576,
+    "delta_mae": 0.0,
+    "delta_pct": 0.0
+  },
+  "ablations": [
+    {
+      "variant": "w/o spatial_graph",
+      "flag": "spatial_graph=False",
+      "mae": 0.037945,
+      "prod": -0.000170,
+      "en": 0.053538,
+      "co2": 0.135678,
+      "delta_mae": 0.000024,
+      "delta_pct": 0.0633
+    },
+    {
+      "variant": "w/o bayesian_occ",
+      "flag": "bayesian_occ=False",
+      "mae": 0.038080,
+      "prod": -0.000154,
+      "en": 0.053650,
+      "co2": 0.136290,
+      "delta_mae": 0.000159,
+      "delta_pct": 0.4193
+    },
+    {
+      "variant": "w/o pontryagin_precond",
+      "flag": "pontryagin_precond=False",
+      "mae": 0.038113,
+      "prod": -0.001243,
+      "en": 0.052869,
+      "co2": 0.133966,
+      "delta_mae": 0.000192,
+      "delta_pct": 0.5063
+    },
+    {
+      "variant": "w/o exact_solver",
+      "flag": "exact_solver=False",
+      "mae": 0.039273,
+      "prod": -0.002701,
+      "en": 0.053488,
+      "co2": 0.134774,
+      "delta_mae": 0.001352,
+      "delta_pct": 3.5653
+    }
+  ]
+}

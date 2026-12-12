@@ -87,8 +87,13 @@
     },
     {
       "ref": 59607314,
-      "policy": "A10 (rejected)",
+      "policy": "A10 (unsafe)",
       "public_mae": 0.01418
+    },
+    {
+      "ref": 59632956,
+      "policy": "A14 (best A)",
+      "public_mae": 0.0135
     },
     {
       "ref": 59652489,
