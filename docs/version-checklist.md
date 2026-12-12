@@ -17,7 +17,7 @@ Chưa xác minh chiều tối ưu thì không kết luận score tăng/giảm l�
 - [x] `python -m py_compile` không có lỗi.
 - [ ] Notebook tạo đúng file `submission.parquet`.
 - [ ] Đã kiểm tra shape, dtype và action range `[-1, 1]`.
-- [ ] Đã ghi score vào `execution_status/` hoặc bảng kết quả riêng.
+- [ ] Đã ghi score vào `docs/execution-status.md` hoặc bảng kết quả riêng.
 - [ ] Không dùng dữ liệu holdout để chỉnh tham số.
 - [ ] Khi mở holdout, ghi ngày, candidate/hash và số lần đã mở; chỉ mở theo protocol đã chốt.
 - [x] Đã tạo commit Git mô tả rõ phần triển khai.
@@ -127,7 +127,7 @@ Chưa xác minh chiều tối ưu thì không kết luận score tăng/giảm l�
 
 ## Bảng kết quả
 
-Tên A3/A4/A5 trong bảng là các bản đã nộp thực tế (khác kế hoạch các mục trên); chi tiết ở `A3_A4_A5_INSIGHTS.md`.
+Tên A3/A4/A5 trong bảng là các bản đã nộp thực tế (khác kế hoạch các mục trên); chi tiết ở `experiment-insights.md`.
 
 | Version | Score | Comfort | Energy | Carbon | Scenarios | Commit/source | Status |
 |---|---:|---:|---:|---:|---:|---|---|
@@ -135,17 +135,17 @@ Tên A3/A4/A5 trong bảng là các bản đã nộp thực tế (khác kế ho�
 | A1 | 0.03904 (người dùng cung cấp, Kaggle; 2026-12-06) | chưa có | chưa có | chưa có | Kaggle hidden/public-private chưa xác minh | source artifact chưa xác minh | PARTIAL |
 | A2 | 0.07872 (người dùng cung cấp, Kaggle; ngày/submission chưa rõ) | chưa có | chưa có | chưa có | Kaggle split chưa xác minh | source artifact chưa xác minh | REGRESSION vs A1; PARTIAL |
 | A2' |  |  |  |  |  |  | TODO |
-| A3 | 0.03910 (Kaggle, `a3`/`a1_like`) | dev10 0.0361 | | | Kaggle | `a3-kit.zip`, base 422ad8d (dirty) | DONE; = A1, mốc rollback. Xem A3_A4_A5_INSIGHTS.md |
+| A3 | 0.03910 (Kaggle, `a3`/`a1_like`) | dev10 0.0361 | | | Kaggle | `a3-kit.zip`, base 422ad8d (dirty) | DONE; = A1, mốc rollback. Xem experiment-insights.md |
 | A4 | 0.02660 (Kaggle, `a4`/`smooth`); dev10 0.01783 | prod −0.0019 | 0.042 | 0.041 | dev10, 1 tuần | `a4-kit.zip`, base 422ad8d (dirty) | DONE; −32% so với A1 |
 | A5 | **0.01489** (Kaggle, `a4`/`a5` = smooth + setback 3 K khi trống); dev10 0.01610; kiểm định 20 scenario 0.00702 | prod −0.0026 | 0.038 | 0.035 | dev10 + 20 scenario ngoài dev10, 1 tuần | `a5-kit.zip`, base 422ad8d (dirty) | DONE; −44% so với A4, tốt hơn A4 ở 20/20 scenario kiểm định |
 | A6 | **0.01477** (Kaggle, `a4`/`a6` = A5 + `oat_fix`; −0.8% so với A5); 12 scenario local 0.01344 vs A5 0.01368 (−1.7%) | | | | 12 scenario phân tầng, 1 tuần | `a6-kit.zip` bản build lại (economizer hoạt động), base 422ad8d (dirty) | DONE. Bản `a6-kit.zip` cũ (`a6_mid`, nộp tên "A5 v2") = 0.01568 (+5.3%) |
 | A6b | **0.01449** (Kaggle, `a4`/`a6b`; −2.7% so với A5); 12 scenario local 0.01320 vs A5 0.01368 (−3.5%), không scenario nào tệ hơn A5 > 2% | | | | 12 scenario phân tầng, 1 tuần | `a6b-kit.zip` (`a4`/`a6b` = A5 + sửa đọc nhiệt độ ngoài trời + setback phía sưởi 8 K với optimal start, trần 298 K, nước nóng theo nhu cầu), base 422ad8d (dirty) | DONE; tốt nhất hiện tại |
-| A7 | không nộp: nới trần làm mát lúc trống lên 302 K kèm optimal start làm mát → phoenix_5 +48%, singapore_4 +41% so với a6b (năng lượng tăng, không chỉ phạt năng suất) | | | | 12 scenario (lượt dừng giữa chừng, 24/36 lượt) | `a4_policy.py` biến thể `a7_*` | REJECTED |
+| A7 | không nộp: nới trần làm mát lúc trống lên 302 K kèm optimal start làm mát → phoenix_5 +48%, singapore_4 +41% so với a6b (năng lượng tăng, không chỉ phạt năng suất) | | | | 12 scenario (lượt dừng giữa chừng, 24/36 lượt) | `dual_max_policy.py` biến thể `a7_*` | REJECTED |
 | A8 | **Kaggle 0.01415** (người dùng báo; tốt hơn a6b 0.01449, −2.3%); 12 scenario local **0.01249** vs a6b 0.01320 (−5.3%), vs A5 0.01368 (−8.7%), tốt hơn a6b ở 12/12 | | | | 12 scenario phân tầng, 1 tuần | `a8-kit.zip` (`a4`/`a8` = a6b + không hồi nhiệt trước sáng thứ Bảy, Chủ Nhật), base 422ad8d (dirty) | DONE (Kaggle 0.01415) |
 
 ## Hướng A/B sau A8 (thử nghiệm, chưa là version nộp)
 
-- Hướng A: tối ưu hộp đen tham số A8 (`scripts/optimize_a8.py`). Dừng sau 4 thế hệ, tạo `a9`: 12 scenario local 0.01232 vs a8 0.01249 (−1.4%), tốt hơn 12/12. Kit `a9-kit.zip` (`a4`/`a9`), **Kaggle 0.01380** (tốt nhất hiện tại). **Trạng thái:** `DONE`.
+- Hướng A: tối ưu hộp đen tham số A8 (`scripts/tuning/optimize_a8.py`). Dừng sau 4 thế hệ, tạo `a9`: 12 scenario local 0.01232 vs a8 0.01249 (−1.4%), tốt hơn 12/12. Kit `a9-kit.zip` (`a4`/`a9`), **Kaggle 0.01380** (tốt nhất hiện tại). **Trạng thái:** `DONE`.
 - Hướng B: MPC với mô hình nhiệt học online, cần qua bước kiểm sai số dự báo so với persistence. Kết quả: mô hình ridge không thắng persistence (1 giờ: fairbanks_1 0.547 vs 0.375 K). Không dựng MPC. **Trạng thái:** `REJECTED`.
 - A8: Kaggle 0.01415.
 

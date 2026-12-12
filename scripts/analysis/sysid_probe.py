@@ -13,7 +13,7 @@
 3. Reports which zones leave the comfort band while occupied, by how much,
    and what their actuators were doing at the time (saturated or not).
 
-    PYTHONPATH=. python scripts/sysid_probe.py --scenarios building_train_2/denver_8
+    PYTHONPATH=. python scripts/analysis/sysid_probe.py --scenarios building_train_2/denver_8
 """
 
 from __future__ import annotations
@@ -26,14 +26,14 @@ from pathlib import Path
 
 import numpy as np
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 OUT_DIR = ROOT / "results" / "sysid"
 
 
 def collect(scenario: str, steps: int) -> Path:
     from smart_buildings import evaluate as ev
-    from smart_buildings.baselines.a3_policy import A3Policy, A3_VARIANTS
+    from smart_buildings.baselines.band_pid_policy import A3Policy, A3_VARIANTS
 
     config_dir = ROOT / "smart_buildings" / "training_scenarios" / scenario
     env = ev.load_hybrid_environment(config_dir / "config.gin")

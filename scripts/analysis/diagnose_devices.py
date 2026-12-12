@@ -7,7 +7,7 @@ the cost/carbon of the configured maximum rates at the same timestamp, so each
 device's contribution is linear in its power). Also reports how often each AHU
 runs, the mean outside temperature and the productivity term.
 
-    PYTHONPATH=. python -u scripts/diagnose_a5.py --variant a5 --workers 6
+    PYTHONPATH=. python -u scripts/analysis/diagnose_devices.py --variant a5 --workers 6
 """
 
 from __future__ import annotations
@@ -22,14 +22,14 @@ from typing import Any
 
 import numpy as np
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 DEVICES = ("blower", "cooling", "pump", "gas")
 
 
 def _rollout(variant: str, scenario: str, steps: int) -> dict[str, Any]:
     from smart_buildings import evaluate as ev
-    from smart_buildings.baselines.a4_policy import A4_VARIANTS, A4Policy
+    from smart_buildings.baselines.dual_max_policy import A4_VARIANTS, A4Policy
     from smart_buildings.smart_control.utils import conversion_utils
 
     config_dir = ROOT / "smart_buildings" / "training_scenarios" / scenario
@@ -105,7 +105,7 @@ def _run_one(variant, scenario, steps):
 
 
 def main() -> None:
-    from run_ablation import DEV10  # same fixed subset
+    from scripts.tuning.run_ablation import DEV10  # same fixed subset
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--variant", default="a5")

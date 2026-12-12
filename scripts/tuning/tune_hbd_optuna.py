@@ -1,6 +1,6 @@
 """Tối ưu hóa tự động bằng Optuna cho 2 nhánh khí hậu `cold` và `hot` của HybridHBDPolicy.
 
-Tận dụng trực tiếp worker `_run_one` của `scripts/run_ablation.py` (cú pháp `hbdjson:{...}`)
+Tận dụng trực tiếp worker `_run_one` của `scripts/tuning/run_ablation.py` (cú pháp `hbdjson:{...}`)
 để đảm bảo hàm mục tiêu khớp 100% với thước đo leaderboard (`mean(|mean_reward|)`, thấp hơn là tốt hơn).
 
 Yêu cầu cài đặt (1 lần trong .venv):
@@ -9,13 +9,13 @@ Yêu cầu cài đặt (1 lần trong .venv):
 Ví dụ chạy trên PowerShell (Windows):
     $env:PYTHONPATH = "."
     # 1) Tối ưu nhanh nhánh hot (3 kịch bản nóng, 1008 bước = 3.5 ngày, 20 trials):
-    .\.venv\Scripts\python.exe scripts/tune_hbd_optuna.py --regime hot --steps 1008 --trials 20 --workers 6
+    .\.venv\Scripts\python.exe scripts/tuning/tune_hbd_optuna.py --regime hot --steps 1008 --trials 20 --workers 6
 
     # 2) Tối ưu nhánh cold (tự bật tinh chỉnh ngưỡng cold_threshold_c để bao phủ cả kịch bản lạnh vừa):
-    .\.venv\Scripts\python.exe scripts/tune_hbd_optuna.py --regime cold --steps 1008 --trials 20 --workers 6 --tune-threshold
+    .\.venv\Scripts\python.exe scripts/tuning/tune_hbd_optuna.py --regime cold --steps 1008 --trials 20 --workers 6 --tune-threshold
 
     # 3) Tối ưu lần lượt cả 2 nhánh và xuất 1 tệp best_regimes.json duy nhất:
-    .\.venv\Scripts\python.exe scripts/tune_hbd_optuna.py --regime both --steps 1008 --trials 20 --workers 6
+    .\.venv\Scripts\python.exe scripts/tuning/tune_hbd_optuna.py --regime both --steps 1008 --trials 20 --workers 6
 """
 
 from __future__ import annotations
@@ -30,11 +30,11 @@ from typing import Any
 
 import numpy as np
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from scripts.run_ablation import _run_one, list_scenarios
+from scripts.tuning.run_ablation import _run_one, list_scenarios
 from smart_buildings.baselines.hbd_policy import DEFAULT_REGIMES
 
 # Kịch bản mặc định cho từng vùng khí hậu (chọn từ tập DEV10 đã đối chứng):
@@ -350,7 +350,7 @@ def main() -> None:
     print("\nLệnh kiểm chứng lại trên toàn bộ tập dev10 (1 tuần = 2016 bước) trong PowerShell:")
     print('    $env:PYTHONPATH = "."')
     print(
-        '    .\\.venv\\Scripts\\python.exe scripts/run_ablation.py '
+        '    .\\.venv\\Scripts\\python.exe scripts/tuning/run_ablation.py '
         f'--policies hbd:default hbd:single_mild \'hbdjson:{{"regimes_path":"{rel_out}"}}\' '
         f'--scenarios dev10 --steps 2016 --workers {args.workers} '
         '--out results/ablation/hbd_optuna_dev10.json'

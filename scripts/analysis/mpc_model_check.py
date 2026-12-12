@@ -8,8 +8,8 @@ Step 2 (fit):  fit a pooled ridge model of the one-step temperature change on th
                1-step and 12-step (1 h) horizons using the *logged future commands* (the best
                case for an MPC) and compare with persistence (forecast = current temperature).
 
-    PYTHONPATH=. python scripts/mpc_model_check.py log  building_train_1/fairbanks_1 2016
-    PYTHONPATH=. python scripts/mpc_model_check.py fit
+    PYTHONPATH=. python scripts/analysis/mpc_model_check.py log  building_train_1/fairbanks_1 2016
+    PYTHONPATH=. python scripts/analysis/mpc_model_check.py fit
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ from pathlib import Path
 
 import numpy as np
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 OUT = ROOT / "results" / "mpc"
 H = 12  # 12 steps = 1 h
@@ -28,7 +28,7 @@ H = 12  # 12 steps = 1 h
 
 def log_run(scenario: str, steps: int, variant: str = "a9") -> None:
     from smart_buildings import evaluate as ev
-    from smart_buildings.baselines.a4_policy import A4_VARIANTS, A4Policy
+    from smart_buildings.baselines.dual_max_policy import A4_VARIANTS, A4Policy
 
     cfg = ROOT / "smart_buildings" / "training_scenarios" / scenario
     env = ev.load_hybrid_environment(cfg / "config.gin")

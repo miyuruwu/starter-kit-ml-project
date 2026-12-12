@@ -1,6 +1,6 @@
 # A2 architecture — verified against implementation
 
-This document describes the current code in `smart_buildings/baselines/a2_policy.py`, its `TransferPolicy` adapter, and the focused tests in `a2_policy_test.py`. It distinguishes unit-tested behavior from simulator or Kaggle behavior that has not yet been measured.
+This document describes the current code in `smart_buildings/baselines/demand_recovery_policy.py`, its `TransferPolicy` adapter. It distinguishes unit-tested behavior from simulator or Kaggle behavior that has not yet been measured.
 
 ## Runtime path
 
@@ -48,7 +48,7 @@ Recovery enters immediately when any of these conditions holds:
 - Comfort mode is active, physical occupancy is at least 0.5, and any zone is outside the comfort band.
 - `comfort_mode_soon` is active, at least one zone is outside the recovery target, and the worst-zone recovery estimate plus margin reaches the lookahead threshold.
 
-The prototype uses a 6-step safety margin, 12-step fallback lookahead, and 6-step drift horizon. One step is five minutes. The margin/lookahead choice is recorded in `PROPOSED_ARCHITECTURE.md` and `VERSION_CHECKLIST.md`; it has not been calibrated using development or holdout outcomes.
+The prototype uses a 6-step safety margin, 12-step fallback lookahead, and 6-step drift horizon. One step is five minutes. The margin/lookahead choice is recorded in `proposed-architecture.md` and `version-checklist.md`; it has not been calibrated using development or holdout outcomes.
 
 ## Recovery estimate and state
 
@@ -83,7 +83,7 @@ The Kaggle notebook searches the attached Dataset under `/kaggle/input` for one 
 
 ```text
 smart_buildings/__init__.py
-smart_buildings/baselines/a2_policy.py
+smart_buildings/baselines/demand_recovery_policy.py
 smart_buildings/baselines/transfer_policy.py
 smart_buildings/baselines/pid.py
 ```

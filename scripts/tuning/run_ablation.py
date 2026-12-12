@@ -7,7 +7,7 @@ scenarios and horizon, so differences are paired.
 
 Example (1 week per scenario, all 30 shipped scenarios, 15 processes):
 
-    PYTHONPATH=. python scripts/run_ablation.py \
+    PYTHONPATH=. python scripts/tuning/run_ablation.py \
         --policies a4:a8 hbd:default hbd:no_prune --scenarios dev10 \
         --steps 2016 --workers 10 --out results/ablation/hbd_dev10.json
 
@@ -26,7 +26,7 @@ from typing import Any
 
 import numpy as np
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 SCENARIOS_DIR = ROOT / "smart_buildings" / "training_scenarios"
 
 
@@ -42,7 +42,7 @@ def _policy_factory(spec: str):
         from smart_buildings.baselines.supervisory_pid import SupervisoryPIDPolicy
         return SupervisoryPIDPolicy, {}
     if spec == "a2":
-        from smart_buildings.baselines.a2_policy import A2Policy
+        from smart_buildings.baselines.demand_recovery_policy import A2Policy
         return A2Policy, {}
     if spec == "transfer":
         from smart_buildings.baselines.transfer_policy import TransferPolicy
@@ -58,16 +58,16 @@ def _policy_factory(spec: str):
         return HybridHBDPolicy, dict(HBD_VARIANTS[variant])
     if spec.startswith("a4json:"):
         # a4json:{"kwarg": value, ...}: arbitrary A4Policy kwargs (optimizer).
-        from smart_buildings.baselines.a4_policy import A4Policy
+        from smart_buildings.baselines.dual_max_policy import A4Policy
         return A4Policy, json.loads(spec.split(":", 1)[1])
     if spec.startswith("a4"):
-        # a4 or a4:VARIANT, see A4_VARIANTS in a4_policy.py.
-        from smart_buildings.baselines.a4_policy import A4Policy, A4_VARIANTS
+        # a4 or a4:VARIANT, see A4_VARIANTS in dual_max_policy.py.
+        from smart_buildings.baselines.dual_max_policy import A4Policy, A4_VARIANTS
         variant = spec.split(":", 1)[1] if ":" in spec else "default"
         return A4Policy, dict(A4_VARIANTS[variant])
     if spec.startswith("a3"):
-        # a3 or a3:VARIANT, see A3_VARIANTS in a3_policy.py.
-        from smart_buildings.baselines.a3_policy import A3Policy, A3_VARIANTS
+        # a3 or a3:VARIANT, see A3_VARIANTS in band_pid_policy.py.
+        from smart_buildings.baselines.band_pid_policy import A3Policy, A3_VARIANTS
         variant = spec.split(":", 1)[1] if ":" in spec else "default"
         return A3Policy, dict(A3_VARIANTS[variant])
     raise KeyError(f"Unknown policy spec {spec!r}")

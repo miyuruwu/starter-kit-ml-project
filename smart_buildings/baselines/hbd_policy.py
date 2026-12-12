@@ -16,7 +16,7 @@ Thermal Occupancy Sensing) và mở rộng 4 cải tiến hướng tới tập k
    `num_occupants` (số đếm thô, tỷ lệ `n/125`, hoặc chuẩn hóa `(n-125)/126`),
    hỗ trợ bỏ qua khởi động sớm cuối tuần (`skip_weekend`) và chi phí bơm nước nóng.
 4. Hỗ trợ nạp trực tiếp kết quả tối ưu từ Optuna (`regimes` hoặc `regimes_path`),
-   tương thích hoàn toàn với `transfer_policy.py` và `scripts/run_ablation.py`.
+   tương thích hoàn toàn với `transfer_policy.py` và `scripts/tuning/run_ablation.py`.
 """
 
 from __future__ import annotations
@@ -1107,7 +1107,7 @@ class HybridHBDPolicy:
         return self.stats()
 
 
-# Bảng biến thể phục vụ `scripts/run_ablation.py` (cú pháp "hbd:NAME") và `transfer_policy.py`.
+# Bảng biến thể phục vụ `scripts/tuning/run_ablation.py` (cú pháp "hbd:NAME") và `transfer_policy.py`.
 HBD_VARIANTS: dict[str, dict[str, Any]] = {
     # Cấu hình chuẩn v3: LEAD_HOURS_PER_K=0.0, setback sâu, cold/hot điều chỉnh theo cấu trúc chi phí
     "default": {},

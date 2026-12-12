@@ -21,19 +21,19 @@ productivity regret chỉ tính khi tòa nhà có người.
 | A9 | `a4` / `a9` | 12 scenario 0.01232 | **0.01380** (tốt nhất) |
 | A10 | `a4` / `a10` | 12 scenario 0.01139 | 0.01418 (loại) |
 
-dev10 là 10 scenario cố định ([run_ablation.py:119](scripts/run_ablation.py#L119)), chọn từ các scenario PID chạy tệ nhất,
+dev10 là 10 scenario cố định ([run_ablation.py:119](../scripts/tuning/run_ablation.py#L119)), chọn từ các scenario PID chạy tệ nhất,
 nên khoảng cách giữa các policy trên local lớn hơn trên Kaggle (PID 0.130 vs 0.068), nhưng thứ hạng khớp.
 
 ## 2. Insight từ A3
 
 **2.1. Logic occupancy của A1 chưa bao giờ chạy.** Observation `num_occupants` là số người thô, nhưng
 A1 giải mã như giá trị đã chuẩn hóa với hằng số 125
-([supervisory_pid.py:105-110](smart_buildings/baselines/supervisory_pid.py#L105-L110)), nên mọi nhánh
+([supervisory_pid.py:105-110](../smart_buildings/baselines/supervisory_pid.py#L105-L110)), nên mọi nhánh
 dựa trên số người là code chết. A3 đọc đúng cả hai kiểu mã hóa
-([a3_policy.py:110](smart_buildings/baselines/a3_policy.py#L110)).
+([band_pid_policy.py:110](../smart_buildings/baselines/band_pid_policy.py#L110)).
 
 **2.2. A1 thực chất = dải thoải mái 24/7 + làm mượt action.** Biến thể `a1_like`
-([a3_policy.py:223](smart_buildings/baselines/a3_policy.py#L223)) chỉ giữ hai thành phần này và đạt
+([band_pid_policy.py:223](../smart_buildings/baselines/band_pid_policy.py#L223)) chỉ giữ hai thành phần này và đạt
 Kaggle 0.03910 so với A1 0.03904. Ablation local tách riêng từng phần:
 
 | Biến thể A3 | dev10 |
@@ -43,8 +43,8 @@ Kaggle 0.03910 so với A1 0.03904. Ablation local tách riêng từng phần:
 | `a1_like` (cả hai) | 0.0361 |
 
 **2.3. Làm mượt action là yếu tố quyết định, ở mọi họ policy.** Simulator phạt nặng action giật.
-Bộ lọc bậc một: [a3_policy.py:170](smart_buildings/baselines/a3_policy.py#L170),
-[a4_policy.py:360](smart_buildings/baselines/a4_policy.py#L360).
+Bộ lọc bậc một: [band_pid_policy.py:170](../smart_buildings/baselines/band_pid_policy.py#L170),
+[dual_max_policy.py:360](../smart_buildings/baselines/dual_max_policy.py#L360).
 
 | Họ | Không làm mượt | Có làm mượt |
 |---|---:|---:|
@@ -56,19 +56,19 @@ Mọi hướng sau (MPC, RL) đều cần lớp làm mượt hoặc giới hạn
 **2.4. Kaggle gần như không có nhiễu.** A1 và A3 lệch 0.00006, nên chênh lệch ≥ 0.001 giữa hai bài nộp là thật.
 
 **2.5. A3 là mốc rollback.** Đổi `SUBMISSION_POLICY = "a3"`, `SUBMISSION_VARIANT = "a1_like"` trong
-[transfer_policy.py:22-23](smart_buildings/baselines/transfer_policy.py#L22-L23) để quay lại bản 0.039.
+[transfer_policy.py:22-23](../smart_buildings/baselines/transfer_policy.py#L22-L23) để quay lại bản 0.039.
 
 ## 3. Nguyên nhân gốc: zone bị thiếu gió (dẫn tới A4)
 
 - PID/A1 điều khiển mỗi AHU theo nhiệt độ **trung bình** các zone và tắt AHU khi trung bình nằm trong dải
-  ([pid.py:235-249](smart_buildings/baselines/pid.py#L235-L249)). Zone lạnh hoặc nóng lệch khỏi trung bình bị bỏ mặc.
-- AHU tắt thì áp suất tĩnh = 0 ([air_handler.py:229](smart_buildings/smart_control/simulator/air_handler.py#L229)),
+  ([pid.py:235-249](../smart_buildings/baselines/pid.py#L235-L249)). Zone lạnh hoặc nóng lệch khỏi trung bình bị bỏ mặc.
+- AHU tắt thì áp suất tĩnh = 0 ([air_handler.py:229](../smart_buildings/smart_control/simulator/air_handler.py#L229)),
   VAV gần như không có gió, và nhiệt reheat tỷ lệ với lưu lượng gió, nên zone không được sưởi.
-- Reheat bị chặn bởi nhiệt độ cấp tối đa 35 °C ([vav.py:369](smart_buildings/smart_control/simulator/vav.py#L369)),
+- Reheat bị chặn bởi nhiệt độ cấp tối đa 35 °C ([vav.py:369](../smart_buildings/smart_control/simulator/vav.py#L369)),
   nên muốn sưởi mạnh phải tăng gió (dual-max).
 - AHU chỉ làm mát được (supply = min(mixed, setpoint)); mọi nhiệt sưởi đến từ reheat bằng nước nóng.
 
-Đo bằng [sysid_probe.py](scripts/sysid_probe.py) dưới `a1_like`, các bước có người:
+Đo bằng [sysid_probe.py](../scripts/analysis/sysid_probe.py) dưới `a1_like`, các bước có người:
 
 | Scenario | Zone-step ngoài dải | Quan sát |
 |---|---:|---|
@@ -81,18 +81,18 @@ nên MPC/RLS được hoãn.
 
 ## 4. A4: controller cấp zone, dual-max
 
-Lớp `A4Policy` trong [a4_policy.py](smart_buildings/baselines/a4_policy.py):
+Lớp `A4Policy` trong [dual_max_policy.py](../smart_buildings/baselines/dual_max_policy.py):
 
 | Thành phần | Code | Ý nghĩa |
 |---|---|---|
-| PI từng zone | [a4_policy.py:279-283](smart_buildings/baselines/a4_policy.py#L279-L283) | nhu cầu sưởi/làm mát riêng từng zone, tích phân chặn trong [0, 1] |
-| Dual-max | [a4_policy.py:287-293](smart_buildings/baselines/a4_policy.py#L287-L293) | reheat trước ở gió tối thiểu, sau đó mới tăng gió tới `heat_damper_max` |
-| AHU chạy khi có zone cần | [a4_policy.py:303-307](smart_buildings/baselines/a4_policy.py#L303-L307) | không còn tắt AHU theo trung bình; có `run_hold_steps` chống nhấp nháy |
-| Trim & respond áp suất | [a4_policy.py:311-317](smart_buildings/baselines/a4_policy.py#L311-L317) | giữ áp suất ở sàn 200 Pa, chỉ tăng khi damper bão hòa |
-| Reset SAT | [a4_policy.py:319-332](smart_buildings/baselines/a4_policy.py#L319-L332) | làm lạnh vừa đủ cho zone nóng nhất |
-| Economizer | [a4_policy.py:334-340](smart_buildings/baselines/a4_policy.py#L334-L340) | trộn khí ngoài khi trời mát hơn khí hồi |
-| Vòng nước nóng | [a4_policy.py:342-354](smart_buildings/baselines/a4_policy.py#L342-L354) | 350 K khi có zone cần sưởi, 310 K khi không |
-| Làm mượt | [a4_policy.py:360-366](smart_buildings/baselines/a4_policy.py#L360-L366) | alpha riêng cho action zone và action AHU |
+| PI từng zone | [dual_max_policy.py:279-283](../smart_buildings/baselines/dual_max_policy.py#L279-L283) | nhu cầu sưởi/làm mát riêng từng zone, tích phân chặn trong [0, 1] |
+| Dual-max | [dual_max_policy.py:287-293](../smart_buildings/baselines/dual_max_policy.py#L287-L293) | reheat trước ở gió tối thiểu, sau đó mới tăng gió tới `heat_damper_max` |
+| AHU chạy khi có zone cần | [dual_max_policy.py:303-307](../smart_buildings/baselines/dual_max_policy.py#L303-L307) | không còn tắt AHU theo trung bình; có `run_hold_steps` chống nhấp nháy |
+| Trim & respond áp suất | [dual_max_policy.py:311-317](../smart_buildings/baselines/dual_max_policy.py#L311-L317) | giữ áp suất ở sàn 200 Pa, chỉ tăng khi damper bão hòa |
+| Reset SAT | [dual_max_policy.py:319-332](../smart_buildings/baselines/dual_max_policy.py#L319-L332) | làm lạnh vừa đủ cho zone nóng nhất |
+| Economizer | [dual_max_policy.py:334-340](../smart_buildings/baselines/dual_max_policy.py#L334-L340) | trộn khí ngoài khi trời mát hơn khí hồi |
+| Vòng nước nóng | [dual_max_policy.py:342-354](../smart_buildings/baselines/dual_max_policy.py#L342-L354) | 350 K khi có zone cần sưởi, 310 K khi không |
+| Làm mượt | [dual_max_policy.py:360-366](../smart_buildings/baselines/dual_max_policy.py#L360-L366) | alpha riêng cho action zone và action AHU |
 
 Kết quả dev10, 1 tuần:
 
@@ -108,14 +108,14 @@ chiếm khoảng 43% tổng, chủ yếu do sưởi gas.
 ## 5. A5: setback khi tòa nhà trống
 
 **Thay đổi so với A4 smooth.** Cùng lớp `A4Policy`, chỉ thêm chế độ `band_policy="occupancy"` trong
-`_band` ([a4_policy.py:212-242](smart_buildings/baselines/a4_policy.py#L212-L242)):
+`_band` ([dual_max_policy.py:212-242](../smart_buildings/baselines/dual_max_policy.py#L212-L242)):
 
 - Ngoài giờ lịch (`comfort_mode_now` và `comfort_mode_soon` đều tắt) **và** không có người:
   nới dải thêm `setback_k` mỗi phía, không vượt eco window.
 - Có người (kể cả ngoài giờ lịch): giữ dải thoải mái.
 
 Biến thể `a5` = `smooth` + `band_policy="occupancy"` + `setback_k=3.0`
-([a4_policy.py:413](smart_buildings/baselines/a4_policy.py#L413)). Mọi phần khác giữ nguyên.
+([dual_max_policy.py:413](../smart_buildings/baselines/dual_max_policy.py#L413)). Mọi phần khác giữ nguyên.
 
 Ablation trên nền `smooth`, dev10, 1 tuần
 (log: `results/ablation/a5_dev10_week_part1.log`, `results/ablation/a5_dev10_week2.log`):
@@ -174,7 +174,7 @@ năng lượng lúc trống đáng được ưu tiên.
 
 ### 5.2. A5 còn mất điểm ở đâu
 
-Chẩn đoán theo thiết bị ([diagnose_a5.py](scripts/diagnose_a5.py), dev10, 1 tuần; kết quả
+Chẩn đoán theo thiết bị ([diagnose_devices.py](../scripts/analysis/diagnose_devices.py), dev10, 1 tuần; kết quả
 `results/ablation/diagnose_a5.json`). Mỗi ô là phần đóng góp vào điểm, đã chia theo lúc có người / lúc trống:
 
 | | Quạt | Máy lạnh | Bơm | Gas | Năng suất | Tổng |
@@ -189,9 +189,9 @@ Chẩn đoán theo thiết bị ([diagnose_a5.py](scripts/diagnose_a5.py), dev10
   máy lạnh lúc trống chiếm khoảng 1/3 điểm. Reward không phạt nhiệt độ lúc trống, nên khung eco chỉ là
   setpoint đêm mặc định của tòa nhà, không phải ràng buộc của metric.
 - **Lò hơi chạy theo AHU.** Code A5 bật lò khi có zone cần sưởi **hoặc** khi bất kỳ AHU nào chạy
-  ([a4_policy.py:354](smart_buildings/baselines/a4_policy.py#L354)), kể cả khi chỉ đang làm mát.
+  ([dual_max_policy.py:354](../smart_buildings/baselines/dual_max_policy.py#L354)), kể cả khi chỉ đang làm mát.
 - Cờ `comfort_mode_soon` chỉ báo trước 1 giờ
-  ([environment.py:1341-1345](smart_buildings/smart_control/environment/environment.py#L1341-L1345)), nên
+  ([environment.py:1341-1345](../smart_buildings/smart_control/environment/environment.py#L1341-L1345)), nên
   setback càng sâu thì càng cần bắt đầu hồi nhiệt sớm hơn để tránh phạt năng suất buổi sáng.
 
 ### 5.3. Hướng đã loại: gió cấp lạnh nhất khi trời nóng (cold-SAT)
@@ -230,9 +230,9 @@ Mốc so sánh: A5 trên 12 scenario phân tầng theo khí hậu (3 Fairbanks, 
 Observation trả nhiệt độ phòng **đã chuẩn hóa** (−0.2 tương ứng 294 K) nhưng nhiệt độ ngoài trời là **Kelvin thô**
 (Fairbanks 272.5 K, Phoenix 306 K, Singapore 301 K). `_outside_temp` lại giải chuẩn hóa thêm một lần
 (`obs·10 + 295`), cho khoảng 3000 K
-([a4_policy.py:251-258]({A}#L251-L258)). Hậu quả với A4 và A5:
+([dual_max_policy.py:251-258](../smart_buildings/baselines/dual_max_policy.py#L251-L258)). Hậu quả với A4 và A5:
 
-- **Economizer chưa bao giờ chạy** ([a4_policy.py:337]({A}#L337)): không bao giờ "ngoài trời mát hơn khí hồi",
+- **Economizer chưa bao giờ chạy** ([dual_max_policy.py:337](../smart_buildings/baselines/dual_max_policy.py#L337)): không bao giờ "ngoài trời mát hơn khí hồi",
   nên không lần nào dùng gió trời mát để làm mát miễn phí.
 - **Cold-SAT luôn bật** (Mục 5.3): "ngoài trời nóng hơn" luôn đúng.
 - **Mọi điều kiện theo nhiệt độ ngoài trời đều vô hiệu**, kể cả điều kiện chặn setback sâu khi trời quá lạnh
@@ -302,7 +302,7 @@ Log `results/ablation/a6c_fix12.log`, 12 scenario, A5 = 0.01368:
 
 Hồi nhiệt bắt đầu khi thời gian còn lại tới `morning_start_hour` nhỏ hơn
 (294.3 K − nhiệt độ phòng lạnh nhất) / tốc độ ấm lên + biên an toàn; tốc độ ấm lên (K/giờ, khởi đầu 1.5) học online
-trong lúc hồi nhiệt (`_optimal_start` trong [a4_policy.py](smart_buildings/baselines/a4_policy.py)). Log `results/ablation/a6d_os12.log`:
+trong lúc hồi nhiệt (`_optimal_start` trong [dual_max_policy.py](../smart_buildings/baselines/dual_max_policy.py)). Log `results/ablation/a6d_os12.log`:
 
 | Biến thể | 12 scenario | Tệ hơn A5 > 2% | fairbanks_1 (A5 0.07315) |
 |---|---:|---|---:|
@@ -332,7 +332,7 @@ trong lúc hồi nhiệt (`_optimal_start` trong [a4_policy.py](smart_buildings/
 ### 6.6. A7: nới trần làm mát lúc trống, có optimal start làm mát (đã loại)
 
 Optimal start đối xứng: học tốc độ kéo nhiệt độ phòng nóng nhất xuống (K/giờ) và bắt đầu làm mát kịp trước giờ có
-người (`_cool_need_h` trong [a4_policy.py](smart_buildings/baselines/a4_policy.py)). Log `results/ablation/a7_osc12.log`
+người (`_cool_need_h` trong [dual_max_policy.py](../smart_buildings/baselines/dual_max_policy.py)). Log `results/ablation/a7_osc12.log`
 (lượt dừng giữa chừng, `a7_osc_305` chưa chạy):
 
 | Scenario | a6b | `a7_osc_298` (trần 298 K) | `a7_osc_302` (trần 302 K) |
@@ -351,7 +351,7 @@ người (`_cool_need_h` trong [a4_policy.py](smart_buildings/baselines/a4_polic
 
 ### 6.7. Gas ở Fairbanks đi đâu (đo trên a6b)
 
-[diagnose_gas.py](scripts/diagnose_gas.py) ghi từng lần simulator tính nhiệt reheat của VAV và tách ở nhiệt độ phòng:
+[diagnose_gas.py](../scripts/analysis/diagnose_gas.py) ghi từng lần simulator tính nhiệt reheat của VAV và tách ở nhiệt độ phòng:
 phần **sưởi gió cấp** (đưa gió cấp có ≥ 30% gió ngoài lên bằng nhiệt độ phòng) và phần **phòng thật sự nhận**
 (trên nhiệt độ phòng). Gas = nhiệt coil + thất thoát bồn + nạp bồn; thất thoát bồn < 0.5 kW, không đáng kể.
 Log `results/ablation/diagnose_gas.log`, kW trung bình 1 tuần:
@@ -366,7 +366,7 @@ Log `results/ablation/diagnose_gas.log`, kW trung bình 1 tuần:
   lý thuyết với gió ra tối đa 35 °C (khoảng 1.0). **Lúc trống tỉ lệ 0.91 trong khi lý thuyết ở 286 K chỉ khoảng 0.5**:
   khi hồi nhiệt damper mở tới 50%, nhiều gió làm gió ra nguội hơn 35 °C nên phải sưởi nhiều gió ngoài hơn.
 - **Không hạ được gió tối thiểu**: simulator chặn damper ≥ 10%
-  ([vav.py:497](smart_buildings/smart_control/simulator/vav.py#L497)); điều này giải thích vì sao `dmin05` (Mục 5)
+  ([vav.py:497](../smart_buildings/smart_control/simulator/vav.py#L497)); điều này giải thích vì sao `dmin05` (Mục 5)
   không có tác dụng.
 - Đòn bẩy còn lại: sưởi bằng **ít gió nhất, gió ra nóng nhất** (giảm `heat_damper_max`, tăng phần reheat trước khi tăng
   gió, giữ nước nóng tối đa khi trời lạnh). Đang thử ở lượt A8 (`a8_*`).
@@ -408,10 +408,10 @@ Chỉnh luật thêm chỉ còn tối đa khoảng 8%, nên thử hai hướng k
 
 | Hướng | Nội dung | Trạng thái |
 |---|---|---|
-| A | Tối ưu hộp đen 16 tham số của A8 bằng chiến lược tiến hóa, mô phỏng trong vòng lặp ([scripts/optimize_a8.py](scripts/optimize_a8.py)). 6 scenario huấn luyện, 1152 bước, mục tiêu là trung bình tỉ lệ điểm so với A8 | Dừng sau 4/20 thế hệ (mỗi thế hệ khoảng 19 phút); đã tạo `a9` (xem dưới) |
+| A | Tối ưu hộp đen 16 tham số của A8 bằng chiến lược tiến hóa, mô phỏng trong vòng lặp ([scripts/tuning/optimize_a8.py](../scripts/tuning/optimize_a8.py)). 6 scenario huấn luyện, 1152 bước, mục tiêu là trung bình tỉ lệ điểm so với A8 | Dừng sau 4/20 thế hệ (mỗi thế hệ khoảng 19 phút); đã tạo `a9` (xem dưới) |
 | B | Điều khiển dự báo (MPC) với mô hình nhiệt học online; trước hết kiểm sai số dự báo so với "giữ nguyên nhiệt độ" | Đã kiểm: mô hình đơn giản không thắng persistence; không dựng MPC |
 
-**Kết quả Hướng B (kiểm mô hình dự báo, [scripts/mpc_model_check.py](scripts/mpc_model_check.py)):** mô hình ridge gộp mọi zone, học
+**Kết quả Hướng B (kiểm mô hình dự báo, [scripts/analysis/mpc_model_check.py](../scripts/analysis/mpc_model_check.py)):** mô hình ridge gộp mọi zone, học
 độ đổi nhiệt 1 bước từ chênh nhiệt ngoài trời, damper, reheat, nhiệt độ gió cấp, giờ và số người; huấn luyện 70% đầu, dự báo 30% sau
 với lệnh điều khiển thật của tương lai (điều kiện thuận lợi nhất cho MPC). Sai số tuyệt đối trung bình (K):
 
@@ -546,23 +546,21 @@ mức chênh local của chúng nhỏ hơn nhiều so với độ lệch giữa 
   mốc quá 2%. Ưu tiên hướng tiết kiệm lúc tòa nhà trống: Kaggle khuếch đại loại lợi này (Mục 5.1).
 - Không ghi nhớ occupancy giữa các scenario: lần chạy lại cuối dùng seed occupancy khác.
   Nhận dạng hệ thống trong cùng một scenario thì an toàn.
-- Mỗi lần nộp: chọn biến thể trong [transfer_policy.py](smart_buildings/baselines/transfer_policy.py),
-  build zip bằng `python scripts/build_a3_kit.py --output <tên>-kit.zip`, upload thành Kaggle Dataset,
+- Mỗi lần nộp: chọn biến thể trong [transfer_policy.py](../smart_buildings/baselines/transfer_policy.py),
+  build zip bằng `python scripts/kit/build_kaggle_kit.py --output <tên>-kit.zip`, upload thành Kaggle Dataset,
   kiểm tra cell 2 của notebook in đúng `Submission: <policy> <variant> <kwargs>`.
 
 ## 8. Chạy lại
 
 ```bash
-# unit test
-PYTHONPATH=. python -m unittest smart_buildings.baselines.a4_policy_test smart_buildings.baselines.a3_policy_test
 # ablation dev10, 1 tuần mỗi scenario
-PYTHONPATH=. python -u scripts/run_ablation.py --policies a4:smooth a4:a5 \
+PYTHONPATH=. python -u scripts/tuning/run_ablation.py --policies a4:smooth a4:a5 \
     --scenarios dev10 --steps 2016 --workers 5 --out results/ablation/check.json
 # kiểm định 20 scenario ngoài dev10 (danh sách đầy đủ ở đầu results/ablation/holdout20_week.log)
-PYTHONPATH=. python -u scripts/run_ablation.py --policies a4:smooth a4:a5     --scenarios building_train_1/atlanta_2 building_train_1/denver_7 ... --steps 2016 --workers 6
+PYTHONPATH=. python -u scripts/tuning/run_ablation.py --policies a4:smooth a4:a5     --scenarios building_train_1/atlanta_2 building_train_1/denver_7 ... --steps 2016 --workers 6
 # chẩn đoán A5 theo thiết bị, có người / trống
-PYTHONPATH=. python -u scripts/diagnose_a5.py --variant a5 --workers 6
+PYTHONPATH=. python -u scripts/analysis/diagnose_devices.py --variant a5 --workers 6
 # chẩn đoán năng lượng / nhận dạng hệ thống
-PYTHONPATH=. python scripts/diagnose_energy.py
-PYTHONPATH=. python scripts/sysid_probe.py --scenarios building_train_2/denver_8
+PYTHONPATH=. python scripts/analysis/diagnose_energy.py
+PYTHONPATH=. python scripts/analysis/sysid_probe.py --scenarios building_train_2/denver_8
 ```

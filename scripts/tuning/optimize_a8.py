@@ -6,7 +6,7 @@ centred on the A8 variant. Every candidate is scored on the same short rollouts
 RATIOS candidate/baseline, so Fairbanks does not drown the other climates. All
 evaluations are appended to a JSONL file; re-running resumes from it.
 
-    PYTHONPATH=. python -u scripts/optimize_a8.py --generations 20 --workers 4
+    PYTHONPATH=. python -u scripts/tuning/optimize_a8.py --generations 20 --workers 4
 """
 
 from __future__ import annotations
@@ -20,9 +20,8 @@ from pathlib import Path
 
 import numpy as np
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-sys.path.insert(0, str(ROOT / "scripts"))
 
 # name: (low, high, is_int)
 SPACE = {
@@ -51,7 +50,7 @@ TRAIN = [
 
 
 def base_kwargs() -> dict:
-    from smart_buildings.baselines.a4_policy import A4_VARIANTS
+    from smart_buildings.baselines.dual_max_policy import A4_VARIANTS
     return dict(A4_VARIANTS["a8"])
 
 
@@ -77,7 +76,7 @@ def encode_base() -> np.ndarray:
 
 def evaluate(cands: list[dict], scenarios: list[str], steps: int, workers: int,
              cache: dict) -> list[dict[str, float]]:
-    from run_ablation import _run_one
+    from scripts.tuning.run_ablation import _run_one
     jobs = []
     for i, kw in enumerate(cands):
         spec = "a4json:" + json.dumps(kw, sort_keys=True)

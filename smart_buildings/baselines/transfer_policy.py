@@ -9,21 +9,21 @@ Pick the submission with two constants:
 * ``SUBMISSION_POLICY = "a3"``: band supervisor + PID + smoothing
   (``a1_like`` reproduces A1, Kaggle ~0.039).
 * ``SUBMISSION_POLICY = "a4"``: zone-level dual-max controller with AHU
-  trim & respond (see a4_policy.py). Variant ``smooth`` = A4 submission,
+  trim & respond (see dual_max_policy.py). Variant ``smooth`` = A4 submission,
   ``a5`` = A5 submission (smooth + 3 K setback when unscheduled and empty).
   ``a6`` = A6 submission (a5 + oat_fix: outside-air temperature read as raw
   kelvin, so the economizer engages).
   ``a6b`` = A6b submission (a6 + 8 K heating-side setback with optimal start,
   cooling edge kept at 298 K, hot water 330-350 K by demand).
   ``a8`` = A8 submission (a6b + no recovery before weekend mornings).
-  ``a9`` = A8 with 11 parameters tuned by evolution strategy (scripts/optimize_a8.py).
+  ``a9`` = A8 with 11 parameters tuned by evolution strategy (scripts/tuning/optimize_a8.py).
   ``a10`` = A9 with the overnight setback floor deepened to 20 K.
 * ``SUBMISSION_POLICY = "hbd"``: Hybrid Heat-Balance Dispatch controller
   (see hbd_policy.py). Variant ``default`` = 2-regime HBD submission wrapped
   with ActionSanitizer and error fallback.
 
 ``SUBMISSION_VARIANT`` names an entry of that policy's ``*_VARIANTS`` table.
-Rebuild the Kaggle zip afterwards with ``python scripts/build_a3_kit.py``.
+Rebuild the Kaggle zip afterwards with ``python scripts/kit/build_kaggle_kit.py``.
 """
 
 from __future__ import annotations
@@ -43,10 +43,10 @@ def _load_policy_class(name: str) -> tuple[type, dict[str, dict[str, Any]]]:
         from smart_buildings.baselines.hbd_policy import HBD_VARIANTS, HybridHBDPolicy
         return HybridHBDPolicy, HBD_VARIANTS
     if name == "a4":
-        from smart_buildings.baselines.a4_policy import A4_VARIANTS, A4Policy
+        from smart_buildings.baselines.dual_max_policy import A4_VARIANTS, A4Policy
         return A4Policy, A4_VARIANTS
     if name == "a3":
-        from smart_buildings.baselines.a3_policy import A3_VARIANTS, A3Policy
+        from smart_buildings.baselines.band_pid_policy import A3_VARIANTS, A3Policy
         return A3Policy, A3_VARIANTS
     raise ValueError(f"Unknown SUBMISSION_POLICY {name!r}; expected ['a3', 'a4', 'hbd']")
 

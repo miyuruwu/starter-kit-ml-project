@@ -1,7 +1,7 @@
 """Occupancy-aware supervisory layer around the shipped PID controller.
 
 This is the first executable version of the architecture in
-``PROPOSED_ARCHITECTURE.md``.  The PID loop remains the low-level controller;
+``docs/proposed-architecture.md``.  The PID loop remains the low-level controller;
 this class adds explicit mode state, recovery hysteresis, directional
 recovery estimates, and a conservative empty-building mode.
 """

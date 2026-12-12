@@ -1,4 +1,4 @@
-"""Build the Kaggle Dataset zip for the current submission (a3-kit.zip / a4-kit.zip).
+"""Build the Kaggle Dataset zip for the current submission (e.g. hbd-kit.zip).
 
 The policy and variant come from SUBMISSION_POLICY / SUBMISSION_VARIANT in
 smart_buildings/baselines/transfer_policy.py. Upload the zip as a Kaggle Dataset
@@ -7,7 +7,7 @@ zip carries KAGGLE_SOURCE.json with the git commit, the working-tree dirty flag,
 the policy/variant TransferPolicy uses, and a sha256 per file, so a Kaggle score
 can be traced to the exact source.
 
-    python scripts/build_a3_kit.py            # -> <policy>-kit.zip at the repo root
+    python scripts/kit/build_kaggle_kit.py            # -> <policy>-kit.zip in kits/
 """
 
 from __future__ import annotations
@@ -20,15 +20,15 @@ from hashlib import sha256
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 ROOT_FILES = ("LICENSE", "NOTICE", "README.md", "pyproject.toml", "kaggle_submission.ipynb")
 SKIP_PARTS = {"__pycache__", "results", ".ipynb_checkpoints"}
 REQUIRED = (
     "smart_buildings/__init__.py",
     "smart_buildings/baselines/pid.py",
     "smart_buildings/baselines/pid_plus.py",
-    "smart_buildings/baselines/a3_policy.py",
-    "smart_buildings/baselines/a4_policy.py",
+    "smart_buildings/baselines/band_pid_policy.py",
+    "smart_buildings/baselines/dual_max_policy.py",
     "smart_buildings/baselines/hbd_policy.py",
     "smart_buildings/baselines/transfer_policy.py",
 )
@@ -70,6 +70,7 @@ def build(output: Path) -> None:
         "git_dirty": bool(_git("status", "--porcelain", "--", "smart_buildings")),
         "files": {},
     }
+    output.parent.mkdir(parents=True, exist_ok=True)
     tmp = output.with_suffix(".zip.tmp")
     with ZipFile(tmp, "w", compression=ZIP_DEFLATED) as archive:
         for rel in paths:
@@ -85,10 +86,10 @@ def build(output: Path) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=None,
-                        help="default: <policy>-kit.zip at the repo root")
+                        help="default: <policy>-kit.zip in kits/")
     output = parser.parse_args().output
     if output is None:
-        output = ROOT / f"{_transfer_constant('SUBMISSION_POLICY').lower()}-kit.zip"
+        output = ROOT / "kits" / f"{_transfer_constant('SUBMISSION_POLICY').lower()}-kit.zip"
     build(output.resolve())
 
 

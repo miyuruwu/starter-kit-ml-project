@@ -3,7 +3,7 @@
 ## Kết quả đã ghi nhận
 
 - Kaggle score: **0.03904**, do người dùng cung cấp; ngày ghi nhận trong workspace: **2026-12-06**. Chưa có submission ID, timestamp Kaggle hoặc ảnh leaderboard để truy vết chính xác lần chấm.
-- Điểm A0 trong `VERSION_CHECKLIST.md` là **0.06753**. Chưa xác minh từ luật chấm/leaderboard trong tài liệu hiện tại rằng metric tối ưu theo hướng thấp hơn; vì vậy chưa diễn giải chênh lệch này là cải thiện.
+- Điểm A0 trong `version-checklist.md` là **0.06753**. Chưa xác minh từ luật chấm/leaderboard trong tài liệu hiện tại rằng metric tối ưu theo hướng thấp hơn; vì vậy chưa diễn giải chênh lệch này là cải thiện.
 - Đây là score submission tổng hợp; file `submission.parquet` chưa được dùng để suy ra reward, comfort penalty, energy hay carbon theo scenario.
 - A1 được giữ làm mốc thực nghiệm để so sánh A2 trên cùng development scenarios. Một điểm Kaggle tổng hợp không xác định được cơ chế tạo ra chênh lệch.
 

@@ -12,7 +12,7 @@ A3 action to measure how much each actuator group costs:
     a1_nightoff    a1, but all off whenever the building is empty and the
                    comfort schedule is off
 
-    PYTHONPATH=. python scripts/diagnose_energy.py --workers 5 \
+    PYTHONPATH=. python scripts/analysis/diagnose_energy.py --workers 5 \
         --out results/ablation/diagnose.json
 """
 
@@ -28,7 +28,7 @@ from typing import Any
 
 import numpy as np
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
 SCENARIOS = [
@@ -43,7 +43,7 @@ class ProbePolicy:
     """Wraps A3 a1_like and overrides actuator groups."""
 
     def __init__(self, meta, spec, probe: str):
-        from smart_buildings.baselines.a3_policy import A3Policy, A3_VARIANTS
+        from smart_buildings.baselines.band_pid_policy import A3Policy, A3_VARIANTS
         self.probe = probe
         self.inner = A3Policy(meta, spec, **A3_VARIANTS["a1_like"])
         n_ahu = len(meta["temp_indices"])

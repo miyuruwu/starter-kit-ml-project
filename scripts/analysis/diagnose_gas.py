@@ -9,7 +9,7 @@ Both are further split by whether the zone is in the heating band edge (valve
 open for heat) and whether the building is occupied. Tank standing loss comes
 from the hot-water system's dissipation model.
 
-    PYTHONPATH=. python -u scripts/diagnose_gas.py --variant a6b --workers 3
+    PYTHONPATH=. python -u scripts/analysis/diagnose_gas.py --variant a6b --workers 3
 """
 
 from __future__ import annotations
@@ -23,7 +23,7 @@ from pathlib import Path
 
 import numpy as np
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 AIR_RHO, AIR_CP = 1.2, 1006.0
 FAIRBANKS = ["building_train_1/fairbanks_1", "building_train_2/fairbanks_2",
@@ -32,7 +32,7 @@ FAIRBANKS = ["building_train_1/fairbanks_1", "building_train_2/fairbanks_2",
 
 def _rollout(variant: str, scenario: str, steps: int) -> dict:
     from smart_buildings import evaluate as ev
-    from smart_buildings.baselines.a4_policy import A4_VARIANTS, A4Policy
+    from smart_buildings.baselines.dual_max_policy import A4_VARIANTS, A4Policy
 
     config_dir = ROOT / "smart_buildings" / "training_scenarios" / scenario
     env = ev.load_hybrid_environment(config_dir / "config.gin")

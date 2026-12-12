@@ -20,7 +20,7 @@ from smart_buildings.team.rl.inference import NumpyPPOActor
 from smart_buildings.team.rl.observation_encoder import ObservationEncoder
 
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 SOURCE_CELLS = (
     ("original-pid", "smart_buildings/baselines/pid.py"),
     ("observation-encoder", "smart_buildings/team/rl/observation_encoder.py"),

@@ -9,16 +9,16 @@ from uuid import uuid4
 from zipfile import ZIP_DEFLATED, ZipFile
 
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 ROOT_FILES = ("LICENSE", "NOTICE", "README.md", "pyproject.toml", "uv.lock")
 SIMULATOR_DIRS = {
     "baselines", "buildings", "smart_control", "training_scenarios", "weather"
 }
 TRAINING_SCRIPTS = (
     "scripts/__init__.py",
-    "scripts/train_ppo.py",
-    "scripts/evaluate_ppo.py",
-    "scripts/test_rl_env.py",
+    "scripts/ppo/train_ppo.py",
+    "scripts/ppo/evaluate_ppo.py",
+    "scripts/ppo/test_rl_env.py",
 )
 
 

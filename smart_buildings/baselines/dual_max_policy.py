@@ -24,7 +24,7 @@ zones has demand (plus a hold), supply-air temperature reset from the largest
 cooling demand, economizer when outside air is cooler than the return air,
 static pressure by trim & respond. Hot water: on with high temperature while any
 zone needs heat. Every threshold is a constructor argument so it can be
-ablated (``A4_VARIANTS``, ``scripts/run_ablation.py`` spec ``a4:NAME``).
+ablated (``A4_VARIANTS``, ``scripts/tuning/run_ablation.py`` spec ``a4:NAME``).
 """
 
 from __future__ import annotations
@@ -620,7 +620,7 @@ class A4Policy:
         return dict(self._mode_counts)
 
 
-# Named ablation variants used by scripts/run_ablation.py ("a4:NAME").
+# Named ablation variants used by scripts/tuning/run_ablation.py ("a4:NAME").
 A4_VARIANTS: dict[str, dict[str, Any]] = {
     "default": {},
     "smooth": dict(alpha_ahu=1 / 6, alpha_zone=1 / 3),
@@ -653,7 +653,7 @@ A4_VARIANTS.update({
 # but s_sb5 raises productivity regret in the coldest scenario.
 A4_VARIANTS["a5"] = dict(A4_VARIANTS["s_sb3"])
 
-# A6 round: rules from the A5 device diagnosis (scripts/diagnose_a5.py).
+# A6 round: rules from the A5 device diagnosis (scripts/analysis/diagnose_devices.py).
 _A5 = A4_VARIANTS["a5"]
 A4_VARIANTS.update({
     "a5_coldsat": dict(_A5, cold_sat_when_hot=True),
@@ -713,7 +713,7 @@ A4_VARIANTS.update({
     "a6c_lo8_t273_wr": dict(_FIX, setback_k=8.0, setback_eco_cap=False, setback_hi_max_k=298.0,
                             deep_setback_min_out_k=273.15, water_reset_min_k=330.0),
 })
-# Optimal start (A3_A4_A5_INSIGHTS.md 6.3/6.4): deep heating-side setback with
+# Optimal start (docs/experiment-insights.md 6.3/6.4): deep heating-side setback with
 # just-in-time recovery instead of a fixed pre-conditioning window.
 _OS = dict(_FIX, setback_k=8.0, setback_eco_cap=False, setback_hi_max_k=298.0,
            optimal_start=True, water_reset_min_k=330.0)
@@ -744,7 +744,7 @@ A4_VARIANTS.update({
     "a7_osc_305": dict(_A6B, os_cool=True, setback_hi_max_k=None),  # comfort hi + 8 K
 })
 
-# A8 round (A3_A4_A5_INSIGHTS.md 6.7): rules on top of a6b, each alone first.
+# A8 round (docs/experiment-insights.md 6.7): rules on top of a6b, each alone first.
 # C1 (lower minimum airflow) is impossible: the simulator floors every damper at
 # min_damper_setting = 0.1 (vav.py update_settings).
 A4_VARIANTS.update({
@@ -765,8 +765,8 @@ A4_VARIANTS.update({
 # worse (hresp fairbanks_2 +120 %), hdmax03 worse (heating is airflow-limited),
 # csat -0.6 % but +2.3 % on denver_7 and phoenix_1.
 A4_VARIANTS["a8"] = dict(A4_VARIANTS["a8_wkend"])
-# a9: a8 with 11 parameters tuned by scripts/optimize_a8.py (evolution strategy, 4 generations,
-# 6 training scenarios; see A3_A4_A5_INSIGHTS.md Muc 6.10). Values rounded from the optimiser output.
+# a9: a8 with 11 parameters tuned by scripts/tuning/optimize_a8.py (evolution strategy, 4 generations,
+# 6 training scenarios; see docs/experiment-insights.md Muc 6.10). Values rounded from the optimiser output.
 A4_VARIANTS["a9"] = dict(
     A4_VARIANTS["a8"],
     alpha_ahu=0.11, setback_k=8.2, setback_hi_max_k=298.6, water_reset_min_k=315.0,

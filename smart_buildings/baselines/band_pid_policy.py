@@ -14,7 +14,7 @@ Built from what A1 actually did, as measured rather than as designed:
 
 A3 keeps a low-level controller untouched and decides, every step, only the
 temperature band it should hold. Each mechanism is a constructor flag so it
-can be ablated on paired scenarios with ``scripts/run_ablation.py``.
+can be ablated on paired scenarios with ``scripts/tuning/run_ablation.py``.
 """
 
 from __future__ import annotations
@@ -213,7 +213,7 @@ class A3Policy:
         return dict(self._mode_counts)
 
 
-# Named ablation variants used by scripts/run_ablation.py ("a3:NAME").
+# Named ablation variants used by scripts/tuning/run_ablation.py ("a3:NAME").
 A3_VARIANTS: dict[str, dict[str, Any]] = {
     # Sanity: must reproduce PIDPolicy exactly.
     "pid_equiv": dict(base="pid", band_policy="schedule", comfort_margin_k=0.0, smoothing_alpha=1.0),
