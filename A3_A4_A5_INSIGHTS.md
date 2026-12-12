@@ -521,6 +521,22 @@ Biến thể thử nghiệm trong code: `a11_w305`, `a11_w295` (sàn nhiệt đ�
 
 Không đòn bẩy nào đủ lợi để gộp hay nộp. Bản tốt nhất vẫn là a9 (Kaggle 0.01380).
 
+### 6.12. Vì sao không có bản nộp A7, A11, A12, A13, A14
+
+Số version được đánh cho mỗi ý tưởng đem thử, không phải cho mỗi lần nộp. Một bản chỉ được dựng kit khi trên local nó tốt hơn
+bản tốt nhất lúc đó và không làm scenario nào tệ hơn quá 2%.
+
+| Version | Ý tưởng | Kết quả đo (local) | Vì sao không nộp |
+|---|---|---|---|
+| A7 | Nới trần làm mát lúc trống, optimal start cho làm mát | Mục 6.6 | Đã loại sau khi đo |
+| A11 | Hạ nhiệt độ nước nóng tối thiểu (305 K, 295 K) | 295 K: −0.1% trên 6 scenario; 305 K: chênh dưới 0.5% trên 5 scenario đo được | Không có tác dụng: nộp lên cũng như a9 |
+| A12 | Optimal start riêng cho từng AHU | +1.5% (tệ hơn); fairbanks_1 +3.9% | Một số AHU khởi động muộn, phạt năng suất ở fairbanks_1 tăng từ 0.0262 lên 0.0318 |
+| A13 | Ngày có lịch nhưng không ai đến thì quay về setback | +0.2%; denver_8 −4.0%, fairbanks_1 +0.9% | Lợi ở một scenario bị bù bởi phạt ở scenario khác |
+| A14 | Gió lạnh nhất khi làm mát (`a14_sat`); hạ sâu thêm cuối tuần (`a14_wk`) | Đang đo | Chưa có kết quả, chưa quyết định |
+
+A10 thì có kit và đã nộp: local tốt hơn a9 7.5% nhưng Kaggle tệ hơn 2.8% (Mục 6.11). Đó cũng là lý do A11–A13 không được nộp để thử may:
+mức chênh local của chúng nhỏ hơn nhiều so với độ lệch giữa local và Kaggle đã thấy ở A10.
+
 ## 7. Quy tắc khi thử hướng mới
 
 - Giữ lớp làm mượt; so sánh paired trên đúng dev10 rồi mới nộp.

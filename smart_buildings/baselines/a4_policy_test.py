@@ -232,6 +232,27 @@ class A4PolicyTest(unittest.TestCase):
             r = q.get_action(arrived)["continuous_action"][R1]
         self.assertGreater(_frac(r), 0.0)   # comfort band kept for the whole day
 
+    def test_weekend_share_only_deepens_around_the_weekend(self):
+        p = _policy(weekend_extra_k=12.0)  # morning 6 h
+        self.assertEqual(p._weekend_share(2, 20.0), 0.0)   # Wednesday night
+        self.assertEqual(p._weekend_share(4, 20.0), 1.0)   # Friday night
+        self.assertEqual(p._weekend_share(5, 12.0), 1.0)   # Saturday noon
+        self.assertEqual(p._weekend_share(6, 22.0), 0.0)   # Sunday 22 h: 8 h to go
+        self.assertTrue(0.0 < p._weekend_share(6, 14.0) < 1.0)  # fading out
+        self.assertEqual(p._weekend_share(0, 3.0), 0.0)    # Monday before dawn
+
+    def test_zone_start_wakes_only_the_cold_zone(self):
+        o = _obs(t1=284.0, t2=293.5, now=0.0)
+        o[9] = 0.0
+        o[0], o[1] = np.sin(2 * np.pi * 2.0 / 24), np.cos(2 * np.pi * 2.0 / 24)  # 4 h before 6 h
+        p = _policy(band_policy="occupancy", setback_k=10.0, optimal_start=True,
+                    os_rate_init=2.0, os_margin_h=0.0, zone_start=True)
+        mode, band = p._band(o)
+        self.assertEqual(mode, "SETBACK")
+        cold, warm = p._zone_bands(o, mode, band)
+        self.assertGreater(cold[0], band[0])  # 10 K to go at 2 K/h: must start now
+        self.assertEqual(warm, band)          # almost warm: keeps sleeping
+
     def test_action_contract_for_all_variants(self):
         rng = np.random.default_rng(0)
         for name, kw in A4_VARIANTS.items():

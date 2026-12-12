@@ -95,6 +95,9 @@ class A4Policy:
         os_skip_weekend: bool = False,
         empty_day_steps: int | None = None,
         os_per_ahu: bool = False,
+        weekend_extra_k: float = 0.0,
+        zone_start: bool = False,
+        zone_rate_min: float = 0.3,
         water_reset_min_out_k: float | None = None,
         heat_respond_max_out_k: float | None = None,
     ) -> None:
@@ -155,6 +158,11 @@ class A4Policy:
         self.os_cool = bool(os_cool)
         # Mon=0..Sun=6 from dow features (verified: comfort only on days 0-4).
         self.os_skip_weekend = bool(os_skip_weekend)
+        self.weekend_extra_k = float(weekend_extra_k)
+        # Per-zone optimal start: every zone leaves setback on its own, using its own
+        # learned warm-up rate; it then stays in recovery until the day starts.
+        self.zone_start = bool(zone_start)
+        self.zone_rate_min = float(zone_rate_min)
         # Empty-day release: on a scheduled day where nobody has shown up for this many
         # steps of the scheduled window, fall back to the setback band (holidays).
         self.empty_day_steps = None if empty_day_steps is None else int(empty_day_steps)
@@ -219,6 +227,9 @@ class A4Policy:
         self.i_cool = np.zeros(n_zones)
         self._os_rate_a = [self.os_rate] * len(self.ahus)
         self._os_prev_a: list[tuple[float, float] | None] = [None] * len(self.ahus)
+        self._z_rate = np.full(n_zones, max(self.os_rate, self.zone_rate_min))
+        self._z_prev: list[tuple[float, float] | None] = [None] * n_zones
+        self._z_started = np.zeros(n_zones, dtype=bool)
         self.pressure = [self.p_min] * len(self.ahus)
         self.hold = [0] * len(self.ahus)
         self.water_hold = 0
@@ -263,7 +274,7 @@ class A4Policy:
             if ahu in (None, 0):
                 self._release = self._empty_day_release(obs)
             setback = self._release
-        if self.optimal_start:
+        if self.optimal_start and not self.zone_start:
             setback = self._optimal_start(obs, setback, lo, hi, ahu)
         if setback and self.precondition_h > 0:
             hour = self._hour(obs)
@@ -271,6 +282,8 @@ class A4Policy:
                 setback = False
         if setback:
             lo, hi = lo - self.setback_k, hi + self.setback_k
+            if self.weekend_extra_k > 0:
+                lo -= self.weekend_extra_k * self._weekend_depth(obs)
             too_cold = False
             if self.deep_min_out is not None and self.ahus:
                 t_out = self._outside_temp(obs, self.ahus[0]["oat_idx"])
@@ -286,6 +299,39 @@ class A4Policy:
             return mode, (lo + self.margin, hi - self.margin)
         mid = 0.5 * (lo + hi)
         return mode, (mid, mid)
+
+    def _zone_bands(self, obs, mode: str, band: tuple[float, float]) -> list[tuple[float, float]]:
+        """Band of every zone. In setback, a zone switches to the comfort band once the
+        time left until the morning is what it needs to warm up."""
+        lo, hi = self.comfort
+        comfort = (lo + self.margin, hi - self.margin)
+        target = comfort[0]
+        hour = self._hour(obs)
+        setback = mode == "SETBACK"
+        workday = hour is not None and self._workday_ahead(obs, hour)
+        bands, z = [], 0
+        for ahu in self.ahus:
+            for obs_idx, _, _ in ahu["zones"]:
+                t = self.map._denormalize_zone_temp(float(obs[obs_idx]))
+                prev, self._z_prev[z] = self._z_prev[z], None
+                if hour is not None and prev is not None:
+                    dt = (hour - prev[0]) % 24.0
+                    if 0.0 < dt < 0.5:
+                        self._z_rate[z] = float(np.clip(
+                            0.9 * self._z_rate[z] + 0.1 * (t - prev[1]) / dt, self.zone_rate_min, 6.0))
+                if not setback:
+                    self._z_started[z] = False
+                elif workday and not self._z_started[z]:
+                    need_h = max(0.0, target - t) / self._z_rate[z] + self.os_margin_h
+                    self._z_started[z] = (self.morning_h - hour) % 24.0 <= need_h
+                recovering = not setback or bool(self._z_started[z])
+                # Learn only from the pre-dawn warm-up: by day a zone hovering below the
+                # target would look like a very slow one.
+                if setback and recovering and hour is not None and t < target - 0.2:
+                    self._z_prev[z] = (hour, t)
+                bands.append(comfort if recovering else band)
+                z += 1
+        return bands
 
     def _empty_day_release(self, obs) -> bool:
         """True while a scheduled day has stayed empty long enough to be treated as a holiday."""
@@ -397,6 +443,27 @@ class A4Policy:
             day = (day + 1) % 7
         return day < 5
 
+    def _weekend_depth(self, obs) -> float:
+        """0..1 share of the extra weekend setback: full far from the next workday
+        morning, fading out between 22 h and 10 h before it."""
+        s_idx, c_idx = self.dow_idx
+        hour = self._hour(obs)
+        if s_idx is None or c_idx is None or hour is None:
+            return 0.0
+        rad = float(np.arctan2(float(obs[s_idx]), float(obs[c_idx]))) % (2.0 * np.pi)
+        return self._weekend_share(int(round(rad * 7.0 / (2.0 * np.pi))) % 7, hour)
+
+    def _weekend_share(self, today: int, hour: float) -> float:
+        """today: 0 = Monday ... 6 = Sunday."""
+        wait = (self.morning_h - hour) % 24.0
+        day = today + (1 if hour >= self.morning_h else 0)
+        skipped = 0
+        while day % 7 >= 5:
+            day, wait, skipped = day + 1, wait + 24.0, skipped + 1
+        if today < 5 and not skipped:  # ordinary weeknight
+            return 0.0
+        return float(np.clip((wait - 10.0) / 12.0, 0.0, 1.0))
+
     def _hour(self, obs) -> float | None:
         s_idx, c_idx = self.hod_idx
         if s_idx is None or c_idx is None:
@@ -422,6 +489,7 @@ class A4Policy:
             bands = None
             mode, (lo_t, hi_t) = self._band(obs)
         self._mode_counts[mode] = self._mode_counts.get(mode, 0) + 1
+        zone_bands = self._zone_bands(obs, mode, (lo_t, hi_t)) if self.zone_start else None
 
         cont = np.zeros(self.n_cont, dtype=np.float64)
         disc = np.zeros(self.n_disc, dtype=np.int32)
@@ -443,6 +511,8 @@ class A4Policy:
             for obs_idx, d_idx, r_idx in ahu["zones"]:
                 t = self.map._denormalize_zone_temp(float(obs[obs_idx]))
                 temps.append(t)
+                if zone_bands is not None:
+                    lo_t, hi_t = zone_bands[z]
                 heat_err, cool_err = lo_t - t, t - hi_t
                 self.i_heat[z] = float(np.clip(self.i_heat[z] + self.ki * heat_err, 0.0, 1.0))
                 self.i_cool[z] = float(np.clip(self.i_cool[z] + self.ki * cool_err, 0.0, 1.0))
@@ -713,3 +783,25 @@ A4_VARIANTS["a12_ahu"] = dict(A4_VARIANTS["a9"], os_per_ahu=True)             # 
 
 # A10: a9 plus the deeper overnight floor (setback saturates near 20 K; see 6.11).
 A4_VARIANTS["a10"] = dict(A4_VARIANTS["a9"], setback_k=20.0)
+
+# A14: ideas to test one at a time on top of a9 (coldest supply air whenever
+# cooling; deeper heating setback over the weekend).
+A4_VARIANTS["a14_sat"] = dict(A4_VARIANTS["a9"], sat_cool_high_k=285.0, sat_cool_low_k=285.0)
+A4_VARIANTS["a14_wk"] = dict(A4_VARIANTS["a9"], weekend_extra_k=12.0)
+
+# A15b: a14_wk plus per-zone optimal start (two safety margins).
+A4_VARIANTS["a15b"] = dict(A4_VARIANTS["a14_wk"], zone_start=True)
+A4_VARIANTS["a15b_m1"] = dict(A4_VARIANTS["a15b"], os_margin_h=1.0)
+
+# A15b second try: rate learned only pre-dawn, with a floor, and later starts.
+A4_VARIANTS["a15b2"] = dict(A4_VARIANTS["a15b"], zone_rate_min=1.0, os_margin_h=0.0)
+A4_VARIANTS["a15b3"] = dict(A4_VARIANTS["a15b"], zone_rate_min=1.5, os_margin_h=-0.5)
+
+# A15b grid: same late start, slower assumed warm-up for slow buildings.
+A4_VARIANTS["a15b4"] = dict(A4_VARIANTS["a15b"], zone_rate_min=0.6, os_margin_h=-0.5)
+A4_VARIANTS["a15b5"] = dict(A4_VARIANTS["a15b"], zone_rate_min=1.0, os_margin_h=-0.5)
+A4_VARIANTS["a15b6"] = dict(A4_VARIANTS["a15b"], zone_rate_min=1.0, os_margin_h=-0.25)
+
+# A14 depth sweep: how far below the weekday floor the weekend should go.
+A4_VARIANTS["a14_wk18"] = dict(A4_VARIANTS["a9"], weekend_extra_k=18.0)
+A4_VARIANTS["a14_wk26"] = dict(A4_VARIANTS["a9"], weekend_extra_k=26.0)
