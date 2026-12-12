@@ -14,7 +14,7 @@ Mô tả đầy đủ về đề bài, action, observation và cách chấm: [do
 smart_buildings/
   baselines/            các policy (baseline của starter kit và của nhóm)
   smart_control/        simulator
-  team/rl/              wrapper Gym, mã hóa observation cho PPO
+  team/rl/              wrapper Gym, mã hóa observation cho PPO, phần mở rộng CtrlX
   buildings/ weather/ training_scenarios/   dữ liệu 30 kịch bản
   evaluate.py           chạy đánh giá policy
 scripts/
@@ -25,7 +25,7 @@ scripts/
 kits/                   các gói zip đã nộp (bằng chứng), xem kits/README.md
 docs/                   báo cáo thử nghiệm và thiết kế
 report/                 báo cáo LaTeX và số liệu JSON
-notebooks/              notebook huấn luyện PPO
+notebooks/              notebook huấn luyện PPO và nộp các controller so sánh
 kaggle_submission.ipynb notebook nộp bài
 score_leaderboard.py    tính điểm từ thư mục kết quả
 check_scales.py         kiểm tra hệ số chuẩn hóa reward
@@ -44,6 +44,16 @@ baseline_returns.json   reward của các baseline
 | `supervisory_pid.py` | PID có lớp giám sát |
 | `demand_recovery_policy.py` | A2: chỉ hồi nhiệt khi có nhu cầu |
 | `pid.py`, `pid_plus.py`, `bang_bang.py`, `fixed_setpoint.py`, `all_off.py` | Baseline của starter kit |
+
+Các controller so sánh khác được nộp bằng notebook riêng trong `notebooks/`:
+
+| Notebook | Controller |
+|---|---|
+| `submit_pid_water_kaggle.ipynb` | `pid_water` |
+| `submit_ppo_kaggle.ipynb` | PID + PPO |
+| `submit_kac_kaggle.ipynb` | KAC |
+| `submit_sadr_v14_kaggle.ipynb`, `submit_sadr_sh_kaggle.ipynb` | SADR v14, SADR + SH |
+| `submit_ctrlx_sh_kaggle.ipynb`, `submit_ctrlx_flowmix_kaggle.ipynb` | CtrlX + SH, CtrlX + FlowMix |
 
 ## 3. Kết quả trên Kaggle
 
@@ -123,6 +133,14 @@ python scripts/analysis/diagnose_gas.py --variant a6b --workers 3
 python scripts/analysis/diagnose_energy.py
 python scripts/analysis/sysid_probe.py --scenarios building_train_2/denver_8
 ```
+
+Dựng notebook CtrlX + FlowMix từ notebook Kaggle gốc (phiên bản `376764167`, cần tải về trước):
+
+```powershell
+python scripts/kit/build_ctrlx_notebook.py <notebook_gốc.ipynb> <notebook_xuất.ipynb>
+```
+
+Script `scripts/tuning/tune_sadr_notebook.py` phục vụ tinh chỉnh notebook SADR, xem `--help`.
 
 PPO:
 
