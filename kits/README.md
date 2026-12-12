@@ -16,10 +16,11 @@ Không sửa các file này. Điểm: càng thấp càng tốt.
 | `a9-kit.zip` | `a4` / `a9` | 0.01380 |
 | `a10-kit.zip` | `a4` / `a10` | 0.01418 |
 | `a14-kit.zip` | `a4` / `a14_wk` | 0.01350 |
-| `hbd-kit.zip` | `hbd` / `default` | 0.00950 |
+| `hbd-kit.zip` | `hbd` / `default` (Safe-HBD v4) | 0.00942 |
+| `sg_pomdp-kit.zip` | `sg_pomdp` / `default` | **0.00937** |
 
 (1) Gói không có `KAGGLE_SOURCE.json`, nên việc gắn điểm với đúng file zip này dựa trên tên file.
 
 Các gói từ `a3` trở đi có `KAGGLE_SOURCE.json`, ghi policy, variant, commit và mã sha256 của từng file.
-Bên trong các gói dùng tên file cũ (`a3_policy.py`, `a4_policy.py`), nay là
+Bên trong các gói dùng đường dẫn và tên file cũ (`a3_policy.py`, `a4_policy.py`), nay là
 `band_pid_policy.py` và `dual_max_policy.py`.

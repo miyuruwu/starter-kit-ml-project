@@ -30,6 +30,7 @@ REQUIRED = (
     "smart_buildings/baselines/band_pid_policy.py",
     "smart_buildings/baselines/dual_max_policy.py",
     "smart_buildings/baselines/hbd_policy.py",
+    "smart_buildings/baselines/sg_pomdp_policy.py",
     "smart_buildings/baselines/transfer_policy.py",
 )
 

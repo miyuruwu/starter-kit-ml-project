@@ -47,6 +47,13 @@ def _policy_factory(spec: str):
     if spec == "transfer":
         from smart_buildings.baselines.transfer_policy import TransferPolicy
         return TransferPolicy, {}
+    if spec.startswith("sg_pomdpjson:"):
+        from smart_buildings.baselines.sg_pomdp_policy import SGPOMDPPolicy
+        return SGPOMDPPolicy, json.loads(spec.split(":", 1)[1])
+    if spec.startswith("sg_pomdp"):
+        from smart_buildings.baselines.sg_pomdp_policy import SG_POMDP_VARIANTS, SGPOMDPPolicy
+        variant = spec.split(":", 1)[1] if ":" in spec else "default"
+        return SGPOMDPPolicy, dict(SG_POMDP_VARIANTS[variant])
     if spec.startswith("hbdjson:"):
         # hbdjson:{"kwarg": value, ...}: arbitrary HybridHBDPolicy kwargs (optimizer).
         from smart_buildings.baselines.hbd_policy import HybridHBDPolicy

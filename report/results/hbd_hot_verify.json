@@ -1,0 +1,44 @@
+{
+  "steps": 2016,
+  "summary": {
+    "hbd:default": {
+      "score": 0.008443020203331899,
+      "productivity_regret": -0.00013869275602174984,
+      "energy_cost": 0.03396157334588232,
+      "carbon": 0.007837449358905561,
+      "seconds": 78.54135513305664,
+      "n": 1
+    }
+  },
+  "results": [
+    {
+      "policy": "hbd:default",
+      "scenario": "building_train_8/phoenix_4",
+      "steps": 2016,
+      "mean_reward": -0.008443020203331899,
+      "productivity_regret": -0.00013869275602174984,
+      "energy_cost": 0.03396157334588232,
+      "carbon": 0.007837449358905561,
+      "seconds": 78.54135513305664,
+      "policy_stats": {
+        "departures_seen": 247,
+        "departures_credited": 194,
+        "released_zone_steps": 2756,
+        "ahu_on_steps": 2445,
+        "ahu_off_steps": 3603,
+        "shortfall_k": 2.2773478914259613,
+        "grid_evals": 441810,
+        "grid_calls": 2445,
+        "guarded_steps": 0,
+        "avg_grid_points": 180.7,
+        "regime_cold_share": 0.0,
+        "regime_mild_share": 0.0,
+        "regime_hot_share": 1.0,
+        "regime_switches": 1,
+        "occupancy_signature": 0.9886194698521675,
+        "occupancy_capacity": 2,
+        "occupancy_lead_scale": 0.815
+      }
+    }
+  ]
+}

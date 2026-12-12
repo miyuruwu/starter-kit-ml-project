@@ -24,6 +24,7 @@ scripts/
   ppo/                  huấn luyện và xuất mô hình PPO
 kits/                   các gói zip đã nộp (bằng chứng), xem kits/README.md
 docs/                   báo cáo thử nghiệm và thiết kế
+report/                 báo cáo LaTeX và số liệu JSON
 notebooks/              notebook huấn luyện PPO
 kaggle_submission.ipynb notebook nộp bài
 score_leaderboard.py    tính điểm từ thư mục kết quả
@@ -36,7 +37,8 @@ baseline_returns.json   reward của các baseline
 | File trong `smart_buildings/baselines/` | Cách hoạt động |
 |---|---|
 | `transfer_policy.py` | Điểm vào khi nộp bài, chọn policy bằng `SUBMISSION_POLICY` và `SUBMISSION_VARIANT` |
-| `hbd_policy.py` | **Bản đang chọn.** Hybrid Heat-Balance Dispatch: mô hình vật lý hộp xám cho từng zone, chọn điểm vận hành theo chi phí, chia chế độ theo khí hậu |
+| `sg_pomdp_policy.py` | **Bản đang chọn.** SG-POMDP-MPC: theo dõi nhiệt và số người theo đồ thị không gian của zone, hồi nhiệt riêng từng zone, giá trị Bellman và bộ giải liên tục cho các AHU |
+| `hbd_policy.py` | Hybrid Heat-Balance Dispatch: mô hình vật lý hộp xám cho từng zone, chọn điểm vận hành theo chi phí, chia chế độ theo khí hậu |
 | `dual_max_policy.py` | Chuỗi A4 đến A14: điều khiển từng zone theo dual-max, trim & respond cho AHU, hạ nhiệt khi tòa nhà trống |
 | `band_pid_policy.py` | A3: giám sát theo dải tiện nghi, PID và làm mượt action |
 | `supervisory_pid.py` | PID có lớp giám sát |
@@ -53,7 +55,8 @@ baseline_returns.json   reward của các baseline
 | A5 | 0.01489 |
 | A9 | 0.01380 |
 | A14 | 0.01350 |
-| HBD | 0.00950 |
+| Safe-HBD v4 | 0.00942 |
+| SG-POMDP-MPC (tốt nhất) | 0.00937 |
 
 Bảng đầy đủ và gói zip tương ứng: [kits/README.md](kits/README.md).
 Phân tích từng bước: [docs/experiment-insights.md](docs/experiment-insights.md).
@@ -87,7 +90,7 @@ python -m smart_buildings.evaluate --policies transfer --results-dir results/my_
 python score_leaderboard.py results/my_run --policy transfer
 ```
 
-Để đổi policy được đánh giá, sửa `SUBMISSION_POLICY` (`hbd`, `a4`, `a3`) và `SUBMISSION_VARIANT`
+Để đổi policy được đánh giá, sửa `SUBMISSION_POLICY` (`sg_pomdp`, `hbd`, `a4`, `a3`) và `SUBMISSION_VARIANT`
 trong `transfer_policy.py`. Tên `a3`, `a4` và các variant giữ nguyên như khi nộp bài.
 
 ## 6. Nộp bài lên Kaggle
@@ -97,7 +100,7 @@ trong `transfer_policy.py`. Tên `a3`, `a4` và các variant giữ nguyên như 
    Bỏ `--output` thì file là `kits/<policy>-kit.zip` và **ghi đè** gói cùng tên.
 3. Tải file zip lên thành một Kaggle Dataset.
 4. Mở `kaggle_submission.ipynb` trên Kaggle, gắn dữ liệu cuộc thi và Dataset vừa tạo, chỉ gắn một gói.
-   Notebook ưu tiên Dataset có slug `a14-kit-data` nếu có; hãy gỡ nó khi nộp bản khác.
+   Notebook ưu tiên Dataset có slug `sg-pomdp-kit-data`, sau đó `hbd-kit-data`.
 5. Chạy notebook, kiểm tra dòng `Submission:` in đúng policy rồi nộp.
 
 ## 7. Công cụ thử nghiệm
@@ -106,7 +109,7 @@ trong `transfer_policy.py`. Tên `a3`, `a4` và các variant giữ nguyên như 
 
 ```powershell
 # So sánh nhiều policy trên cùng kịch bản
-python scripts/tuning/run_ablation.py --policies a4:a9 hbd:default --scenarios dev10 --steps 2016 --workers 6
+python scripts/tuning/run_ablation.py --policies hbd:default sg_pomdp:default --scenarios dev10 --steps 2016 --workers 6
 
 # Tối ưu tham số A8 (chiến lược tiến hóa)
 python scripts/tuning/optimize_a8.py --generations 20 --workers 4
@@ -135,6 +138,8 @@ Notebook huấn luyện trên Kaggle: `notebooks/train_ppo_kaggle.ipynb`; gói m
 
 | File | Nội dung |
 |---|---|
+| [report/README.md](report/README.md) | Báo cáo cuối kỳ và nguồn số liệu |
+| [docs/rl-progress.md](docs/rl-progress.md) | Nhật ký phát triển theo thời gian (dùng đường dẫn cũ) |
 | [docs/competition-overview.md](docs/competition-overview.md) | README gốc của starter kit |
 | [docs/experiment-insights.md](docs/experiment-insights.md) | Kết quả và phân tích A3 đến A14 |
 | [docs/version-checklist.md](docs/version-checklist.md) | Theo dõi từng phiên bản |
