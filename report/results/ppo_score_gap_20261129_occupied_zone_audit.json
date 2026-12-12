@@ -1,0 +1,30 @@
+[
+  {
+    "scenario": "building_train_2/fairbanks_2",
+    "steps": 2016,
+    "occupied_steps": 780,
+    "steps_with_comfort_loss": 780,
+    "occupied_steps_with_both_hot_and_cold_zones_above_0_25_K": 773
+  },
+  {
+    "scenario": "building_train_5/phoenix_1",
+    "steps": 2016,
+    "occupied_steps": 780,
+    "steps_with_comfort_loss": 780,
+    "occupied_steps_with_both_hot_and_cold_zones_above_0_25_K": 551
+  },
+  {
+    "scenario": "building_train_7/denver_5",
+    "steps": 2016,
+    "occupied_steps": 621,
+    "steps_with_comfort_loss": 613,
+    "occupied_steps_with_both_hot_and_cold_zones_above_0_25_K": 100
+  },
+  {
+    "scenario": "building_train_8/singapore_7",
+    "steps": 2016,
+    "occupied_steps": 780,
+    "steps_with_comfort_loss": 758,
+    "occupied_steps_with_both_hot_and_cold_zones_above_0_25_K": 340
+  }
+]

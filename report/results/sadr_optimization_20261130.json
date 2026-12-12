@@ -1,0 +1,879 @@
+{
+  "scored_kaggle_submission": 59088331,
+  "scored_kaggle_public_loss": 0.01019,
+  "checkpoint": null,
+  "matched_public_trials": {
+    "night_setback": {
+      "pairs": [
+        {
+          "baseline": {
+            "label": "baseline",
+            "scenario": "building_train_1/fairbanks_1",
+            "steps": 2016,
+            "score": 0.04002854626958016,
+            "config_sha256": "81f3fbcd5657e7afe2eb098a340334c667a77c1aa188b158a64ec9fb9d36d9d3",
+            "notebook_sha256": "f84d14034f040d2830b795ffdcdd88302427bc558722dc0586379dc17fe5516d",
+            "min_zone_k": 265.9943542480469,
+            "loss_components": {
+              "comfort": 0.0005165171527110605,
+              "energy_cost": 0.011065902522513877,
+              "carbon": 0.028446126541085682
+            }
+          },
+          "candidate": {
+            "label": "night_setback",
+            "scenario": "building_train_1/fairbanks_1",
+            "steps": 2016,
+            "score": 0.03984703265157603,
+            "config_sha256": "81f3fbcd5657e7afe2eb098a340334c667a77c1aa188b158a64ec9fb9d36d9d3",
+            "notebook_sha256": "d67fff37bcf71c850e6d497803324c03a49947648a088029167e47bb29b565e8",
+            "min_zone_k": 265.0292663574219,
+            "loss_components": {
+              "comfort": 0.0005248419300577845,
+              "energy_cost": 0.011008790717815454,
+              "carbon": 0.028313399929123004
+            }
+          },
+          "relative_loss_change_percent": -0.4534604299184286
+        },
+        {
+          "baseline": {
+            "label": "baseline",
+            "scenario": "building_train_1/phoenix_5",
+            "steps": 2016,
+            "score": 0.012512346498702134,
+            "config_sha256": "1c9d3e36b0cd5604995fa3a37281b59e653626d3b16638c27056f4d854d06283",
+            "notebook_sha256": "f84d14034f040d2830b795ffdcdd88302427bc558722dc0586379dc17fe5516d",
+            "min_zone_k": 294.0,
+            "loss_components": {
+              "comfort": 0.0,
+              "energy_cost": 0.01015146242872929,
+              "carbon": 0.0023608840805406667
+            }
+          },
+          "candidate": {
+            "label": "night_setback",
+            "scenario": "building_train_1/phoenix_5",
+            "steps": 2016,
+            "score": 0.012512346498702134,
+            "config_sha256": "1c9d3e36b0cd5604995fa3a37281b59e653626d3b16638c27056f4d854d06283",
+            "notebook_sha256": "d67fff37bcf71c850e6d497803324c03a49947648a088029167e47bb29b565e8",
+            "min_zone_k": 294.0,
+            "loss_components": {
+              "comfort": 0.0,
+              "energy_cost": 0.01015146242872929,
+              "carbon": 0.0023608840805406667
+            }
+          },
+          "relative_loss_change_percent": 0.0
+        },
+        {
+          "baseline": {
+            "label": "baseline",
+            "scenario": "building_train_7/denver_5",
+            "steps": 2016,
+            "score": 0.002795973493737129,
+            "config_sha256": "c53f81087a39cf7faa093399097f6e0e7d4d5e1f7ae65ef73be79d1d696b1584",
+            "notebook_sha256": "f84d14034f040d2830b795ffdcdd88302427bc558722dc0586379dc17fe5516d",
+            "min_zone_k": 291.65228271484375,
+            "loss_components": {
+              "comfort": 0.00014456588858630993,
+              "energy_cost": 0.001951890806036055,
+              "carbon": 0.0006995168014443155
+            }
+          },
+          "candidate": {
+            "label": "night_setback",
+            "scenario": "building_train_7/denver_5",
+            "steps": 2016,
+            "score": 0.002795973493737129,
+            "config_sha256": "c53f81087a39cf7faa093399097f6e0e7d4d5e1f7ae65ef73be79d1d696b1584",
+            "notebook_sha256": "d67fff37bcf71c850e6d497803324c03a49947648a088029167e47bb29b565e8",
+            "min_zone_k": 291.65228271484375,
+            "loss_components": {
+              "comfort": 0.00014456588858630993,
+              "energy_cost": 0.001951890806036055,
+              "carbon": 0.0006995168014443155
+            }
+          },
+          "relative_loss_change_percent": 0.0
+        },
+        {
+          "baseline": {
+            "label": "baseline",
+            "scenario": "building_train_8/singapore_7",
+            "steps": 2016,
+            "score": 0.005776927843278769,
+            "config_sha256": "d1faa8d5d6292a9c01568f149001f7aaa6070502bf4ebce0000108845b057d27",
+            "notebook_sha256": "f84d14034f040d2830b795ffdcdd88302427bc558722dc0586379dc17fe5516d",
+            "min_zone_k": 294.0,
+            "loss_components": {
+              "comfort": 0.0,
+              "energy_cost": 0.004607658149333959,
+              "carbon": 0.001169269692495403
+            }
+          },
+          "candidate": {
+            "label": "night_setback",
+            "scenario": "building_train_8/singapore_7",
+            "steps": 2016,
+            "score": 0.005776927843278769,
+            "config_sha256": "d1faa8d5d6292a9c01568f149001f7aaa6070502bf4ebce0000108845b057d27",
+            "notebook_sha256": "d67fff37bcf71c850e6d497803324c03a49947648a088029167e47bb29b565e8",
+            "min_zone_k": 294.0,
+            "loss_components": {
+              "comfort": 0.0,
+              "energy_cost": 0.004607658149333959,
+              "carbon": 0.001169269692495403
+            }
+          },
+          "relative_loss_change_percent": 0.0
+        },
+        {
+          "baseline": {
+            "label": "baseline",
+            "scenario": "building_train_8/fairbanks_8",
+            "steps": 8640,
+            "score": 0.021639731406831845,
+            "config_sha256": "ac9922969ca960f9e6d2aceef16f7b1b80a1ebddad7f5dd5e234bd8d0307557b",
+            "notebook_sha256": "f84d14034f040d2830b795ffdcdd88302427bc558722dc0586379dc17fe5516d",
+            "min_zone_k": 267.2392578125,
+            "loss_components": {
+              "comfort": 0.00021766987750327065,
+              "energy_cost": 0.005666415436926733,
+              "carbon": 0.015755646093085565
+            }
+          },
+          "candidate": {
+            "label": "night_setback",
+            "scenario": "building_train_8/fairbanks_8",
+            "steps": 8640,
+            "score": 0.02156749270725413,
+            "config_sha256": "ac9922969ca960f9e6d2aceef16f7b1b80a1ebddad7f5dd5e234bd8d0307557b",
+            "notebook_sha256": "d67fff37bcf71c850e6d497803324c03a49947648a088029167e47bb29b565e8",
+            "min_zone_k": 266.72320556640625,
+            "loss_components": {
+              "comfort": 0.00024283323229108575,
+              "energy_cost": 0.005640949189419179,
+              "carbon": 0.01568371029398774
+            }
+          },
+          "relative_loss_change_percent": -0.333824381733816
+        }
+      ],
+      "weekly_scenarios": 4,
+      "weekly_baseline_mean": 0.015278448526324548,
+      "weekly_candidate_mean": 0.015233070121823514
+    },
+    "cooling_margin": {
+      "pairs": [
+        {
+          "baseline": {
+            "label": "baseline",
+            "scenario": "building_train_1/fairbanks_1",
+            "steps": 2016,
+            "score": 0.04002854626958016,
+            "config_sha256": "81f3fbcd5657e7afe2eb098a340334c667a77c1aa188b158a64ec9fb9d36d9d3",
+            "notebook_sha256": "f84d14034f040d2830b795ffdcdd88302427bc558722dc0586379dc17fe5516d",
+            "min_zone_k": 265.9943542480469,
+            "loss_components": {
+              "comfort": 0.0005165171527110605,
+              "energy_cost": 0.011065902522513877,
+              "carbon": 0.028446126541085682
+            }
+          },
+          "candidate": {
+            "label": "cooling_margin",
+            "scenario": "building_train_1/fairbanks_1",
+            "steps": 2016,
+            "score": 0.04002139569981395,
+            "config_sha256": "81f3fbcd5657e7afe2eb098a340334c667a77c1aa188b158a64ec9fb9d36d9d3",
+            "notebook_sha256": "e819503e9ff5789cfecf2f925ccc4395ec95bdd9acc4fee571edf8d9ed1e9e1e",
+            "min_zone_k": 266.00732421875,
+            "loss_components": {
+              "comfort": 0.0005389320290915866,
+              "energy_cost": 0.011056798767360447,
+              "carbon": 0.028425664937400685
+            }
+          },
+          "relative_loss_change_percent": -0.01786367588284543
+        },
+        {
+          "baseline": {
+            "label": "baseline",
+            "scenario": "building_train_1/phoenix_5",
+            "steps": 2016,
+            "score": 0.012512346498702134,
+            "config_sha256": "1c9d3e36b0cd5604995fa3a37281b59e653626d3b16638c27056f4d854d06283",
+            "notebook_sha256": "f84d14034f040d2830b795ffdcdd88302427bc558722dc0586379dc17fe5516d",
+            "min_zone_k": 294.0,
+            "loss_components": {
+              "comfort": 0.0,
+              "energy_cost": 0.01015146242872929,
+              "carbon": 0.0023608840805406667
+            }
+          },
+          "candidate": {
+            "label": "cooling_margin",
+            "scenario": "building_train_1/phoenix_5",
+            "steps": 2016,
+            "score": 0.012336204692681508,
+            "config_sha256": "1c9d3e36b0cd5604995fa3a37281b59e653626d3b16638c27056f4d854d06283",
+            "notebook_sha256": "e819503e9ff5789cfecf2f925ccc4395ec95bdd9acc4fee571edf8d9ed1e9e1e",
+            "min_zone_k": 294.0,
+            "loss_components": {
+              "comfort": 1.901257449043485e-08,
+              "energy_cost": 0.010008928440238957,
+              "carbon": 0.0023272572485294675
+            }
+          },
+          "relative_loss_change_percent": -1.4077439914159773
+        },
+        {
+          "baseline": {
+            "label": "baseline",
+            "scenario": "building_train_7/denver_5",
+            "steps": 2016,
+            "score": 0.002795973493737129,
+            "config_sha256": "c53f81087a39cf7faa093399097f6e0e7d4d5e1f7ae65ef73be79d1d696b1584",
+            "notebook_sha256": "f84d14034f040d2830b795ffdcdd88302427bc558722dc0586379dc17fe5516d",
+            "min_zone_k": 291.65228271484375,
+            "loss_components": {
+              "comfort": 0.00014456588858630993,
+              "energy_cost": 0.001951890806036055,
+              "carbon": 0.0006995168014443155
+            }
+          },
+          "candidate": {
+            "label": "cooling_margin",
+            "scenario": "building_train_7/denver_5",
+            "steps": 2016,
+            "score": 0.002974717386530121,
+            "config_sha256": "c53f81087a39cf7faa093399097f6e0e7d4d5e1f7ae65ef73be79d1d696b1584",
+            "notebook_sha256": "e819503e9ff5789cfecf2f925ccc4395ec95bdd9acc4fee571edf8d9ed1e9e1e",
+            "min_zone_k": 291.6686096191406,
+            "loss_components": {
+              "comfort": 0.0003936413601108837,
+              "energy_cost": 0.0018975434164170252,
+              "carbon": 0.0006835326121925773
+            }
+          },
+          "relative_loss_change_percent": 6.392903695023255
+        },
+        {
+          "baseline": {
+            "label": "baseline",
+            "scenario": "building_train_8/singapore_7",
+            "steps": 2016,
+            "score": 0.005776927843278769,
+            "config_sha256": "d1faa8d5d6292a9c01568f149001f7aaa6070502bf4ebce0000108845b057d27",
+            "notebook_sha256": "f84d14034f040d2830b795ffdcdd88302427bc558722dc0586379dc17fe5516d",
+            "min_zone_k": 294.0,
+            "loss_components": {
+              "comfort": 0.0,
+              "energy_cost": 0.004607658149333959,
+              "carbon": 0.001169269692495403
+            }
+          },
+          "candidate": {
+            "label": "cooling_margin",
+            "scenario": "building_train_8/singapore_7",
+            "steps": 2016,
+            "score": 0.005695338985925258,
+            "config_sha256": "d1faa8d5d6292a9c01568f149001f7aaa6070502bf4ebce0000108845b057d27",
+            "notebook_sha256": "e819503e9ff5789cfecf2f925ccc4395ec95bdd9acc4fee571edf8d9ed1e9e1e",
+            "min_zone_k": 294.0,
+            "loss_components": {
+              "comfort": 0.0,
+              "energy_cost": 0.004542527474790229,
+              "carbon": 0.001152811512355628
+            }
+          },
+          "relative_loss_change_percent": -1.4123225971817588
+        },
+        {
+          "baseline": {
+            "label": "baseline",
+            "scenario": "building_train_8/phoenix_4",
+            "steps": 8640,
+            "score": 0.009923425311112791,
+            "config_sha256": "d418483137e2646bd45b235474cdf98d7043540d729b1c40fead2d227efb71c3",
+            "notebook_sha256": "f84d14034f040d2830b795ffdcdd88302427bc558722dc0586379dc17fe5516d",
+            "min_zone_k": 293.06646728515625,
+            "loss_components": {
+              "comfort": 1.5926334349892892e-07,
+              "energy_cost": 0.00801409254451704,
+              "carbon": 0.0019091735074407243
+            }
+          },
+          "candidate": {
+            "label": "cooling_margin",
+            "scenario": "building_train_8/phoenix_4",
+            "steps": 8640,
+            "score": 0.00984122563202079,
+            "config_sha256": "d418483137e2646bd45b235474cdf98d7043540d729b1c40fead2d227efb71c3",
+            "notebook_sha256": "e819503e9ff5789cfecf2f925ccc4395ec95bdd9acc4fee571edf8d9ed1e9e1e",
+            "min_zone_k": 292.950439453125,
+            "loss_components": {
+              "comfort": 3.286164984249101e-06,
+              "energy_cost": 0.007944038287874988,
+              "carbon": 0.0018939011800104657
+            }
+          },
+          "relative_loss_change_percent": -0.8283397769916157
+        }
+      ],
+      "weekly_scenarios": 4,
+      "weekly_baseline_mean": 0.015278448526324548,
+      "weekly_candidate_mean": 0.01525691419123771
+    },
+    "warm_weather_cooling": {
+      "pairs": [
+        {
+          "baseline": {
+            "label": "baseline",
+            "scenario": "building_train_1/fairbanks_1",
+            "steps": 2016,
+            "score": 0.04002854626958016,
+            "config_sha256": "81f3fbcd5657e7afe2eb098a340334c667a77c1aa188b158a64ec9fb9d36d9d3",
+            "notebook_sha256": "f84d14034f040d2830b795ffdcdd88302427bc558722dc0586379dc17fe5516d",
+            "min_zone_k": 265.9943542480469,
+            "loss_components": {
+              "comfort": 0.0005165171527110605,
+              "energy_cost": 0.011065902522513877,
+              "carbon": 0.028446126541085682
+            }
+          },
+          "candidate": {
+            "label": "warm_weather_cooling",
+            "scenario": "building_train_1/fairbanks_1",
+            "steps": 2016,
+            "score": 0.04002854626958016,
+            "config_sha256": "81f3fbcd5657e7afe2eb098a340334c667a77c1aa188b158a64ec9fb9d36d9d3",
+            "notebook_sha256": "6c1f35a7cd7baa9ae1215c64a1143be60accd9777adecc79edef031bb1540549",
+            "min_zone_k": 265.9943542480469,
+            "loss_components": {
+              "comfort": 0.0005165171527110605,
+              "energy_cost": 0.011065902522513877,
+              "carbon": 0.028446126541085682
+            }
+          },
+          "relative_loss_change_percent": 0.0
+        },
+        {
+          "baseline": {
+            "label": "baseline",
+            "scenario": "building_train_1/phoenix_5",
+            "steps": 2016,
+            "score": 0.012512346498702134,
+            "config_sha256": "1c9d3e36b0cd5604995fa3a37281b59e653626d3b16638c27056f4d854d06283",
+            "notebook_sha256": "f84d14034f040d2830b795ffdcdd88302427bc558722dc0586379dc17fe5516d",
+            "min_zone_k": 294.0,
+            "loss_components": {
+              "comfort": 0.0,
+              "energy_cost": 0.01015146242872929,
+              "carbon": 0.0023608840805406667
+            }
+          },
+          "candidate": {
+            "label": "warm_weather_cooling",
+            "scenario": "building_train_1/phoenix_5",
+            "steps": 2016,
+            "score": 0.012336204692681508,
+            "config_sha256": "1c9d3e36b0cd5604995fa3a37281b59e653626d3b16638c27056f4d854d06283",
+            "notebook_sha256": "6c1f35a7cd7baa9ae1215c64a1143be60accd9777adecc79edef031bb1540549",
+            "min_zone_k": 294.0,
+            "loss_components": {
+              "comfort": 1.901257449043485e-08,
+              "energy_cost": 0.010008928440238957,
+              "carbon": 0.0023272572485294675
+            }
+          },
+          "relative_loss_change_percent": -1.4077439914159773
+        },
+        {
+          "baseline": {
+            "label": "baseline",
+            "scenario": "building_train_2/singapore_1",
+            "steps": 2016,
+            "score": 0.004350853619019377,
+            "config_sha256": "a89f131416ddeffd8c001fc83a01737cef516df5a8c79294aad58f9c1f8f3200",
+            "notebook_sha256": "f84d14034f040d2830b795ffdcdd88302427bc558722dc0586379dc17fe5516d",
+            "min_zone_k": 294.0,
+            "loss_components": {
+              "comfort": 8.620224889455129e-08,
+              "energy_cost": 0.003488754774548754,
+              "carbon": 0.0008620126463606474
+            }
+          },
+          "candidate": {
+            "label": "warm_weather_cooling",
+            "scenario": "building_train_2/singapore_1",
+            "steps": 2016,
+            "score": 0.004315507765512386,
+            "config_sha256": "a89f131416ddeffd8c001fc83a01737cef516df5a8c79294aad58f9c1f8f3200",
+            "notebook_sha256": "6c1f35a7cd7baa9ae1215c64a1143be60accd9777adecc79edef031bb1540549",
+            "min_zone_k": 294.0,
+            "loss_components": {
+              "comfort": 1.6822825423224402e-05,
+              "energy_cost": 0.00344714585526812,
+              "carbon": 0.0008515390864034534
+            }
+          },
+          "relative_loss_change_percent": -0.812388937942643
+        },
+        {
+          "baseline": {
+            "label": "baseline",
+            "scenario": "building_train_7/denver_5",
+            "steps": 2016,
+            "score": 0.002795973493737129,
+            "config_sha256": "c53f81087a39cf7faa093399097f6e0e7d4d5e1f7ae65ef73be79d1d696b1584",
+            "notebook_sha256": "f84d14034f040d2830b795ffdcdd88302427bc558722dc0586379dc17fe5516d",
+            "min_zone_k": 291.65228271484375,
+            "loss_components": {
+              "comfort": 0.00014456588858630993,
+              "energy_cost": 0.001951890806036055,
+              "carbon": 0.0006995168014443155
+            }
+          },
+          "candidate": {
+            "label": "warm_weather_cooling",
+            "scenario": "building_train_7/denver_5",
+            "steps": 2016,
+            "score": 0.002971799602954932,
+            "config_sha256": "c53f81087a39cf7faa093399097f6e0e7d4d5e1f7ae65ef73be79d1d696b1584",
+            "notebook_sha256": "6c1f35a7cd7baa9ae1215c64a1143be60accd9777adecc79edef031bb1540549",
+            "min_zone_k": 291.6648864746094,
+            "loss_components": {
+              "comfort": 0.00037297191002710943,
+              "energy_cost": 0.0019108450776839727,
+              "carbon": 0.000687982615801006
+            }
+          },
+          "relative_loss_change_percent": 6.288547069979256
+        },
+        {
+          "baseline": {
+            "label": "baseline",
+            "scenario": "building_train_7/phoenix_3",
+            "steps": 2016,
+            "score": 0.004648172825830169,
+            "config_sha256": "622f101bf5831db2d055a4dc7f58c18541638db73f29dda0b238401a044900ef",
+            "notebook_sha256": "f84d14034f040d2830b795ffdcdd88302427bc558722dc0586379dc17fe5516d",
+            "min_zone_k": 293.2468566894531,
+            "loss_components": {
+              "comfort": 9.745392980751903e-05,
+              "energy_cost": 0.0036406038649176276,
+              "carbon": 0.0009101150339127286
+            }
+          },
+          "candidate": {
+            "label": "warm_weather_cooling",
+            "scenario": "building_train_7/phoenix_3",
+            "steps": 2016,
+            "score": 0.004783271927491359,
+            "config_sha256": "622f101bf5831db2d055a4dc7f58c18541638db73f29dda0b238401a044900ef",
+            "notebook_sha256": "6c1f35a7cd7baa9ae1215c64a1143be60accd9777adecc79edef031bb1540549",
+            "min_zone_k": 293.2817077636719,
+            "loss_components": {
+              "comfort": 0.00031815392412898384,
+              "energy_cost": 0.0035723478985158837,
+              "carbon": 0.0008927701051929717
+            }
+          },
+          "relative_loss_change_percent": 2.906499106712146
+        },
+        {
+          "baseline": {
+            "label": "baseline",
+            "scenario": "building_train_8/singapore_7",
+            "steps": 2016,
+            "score": 0.005776927843278769,
+            "config_sha256": "d1faa8d5d6292a9c01568f149001f7aaa6070502bf4ebce0000108845b057d27",
+            "notebook_sha256": "f84d14034f040d2830b795ffdcdd88302427bc558722dc0586379dc17fe5516d",
+            "min_zone_k": 294.0,
+            "loss_components": {
+              "comfort": 0.0,
+              "energy_cost": 0.004607658149333959,
+              "carbon": 0.001169269692495403
+            }
+          },
+          "candidate": {
+            "label": "warm_weather_cooling",
+            "scenario": "building_train_8/singapore_7",
+            "steps": 2016,
+            "score": 0.005699807066494465,
+            "config_sha256": "d1faa8d5d6292a9c01568f149001f7aaa6070502bf4ebce0000108845b057d27",
+            "notebook_sha256": "6c1f35a7cd7baa9ae1215c64a1143be60accd9777adecc79edef031bb1540549",
+            "min_zone_k": 294.0,
+            "loss_components": {
+              "comfort": 0.0,
+              "energy_cost": 0.004546087689825416,
+              "carbon": 0.0011537193847960304
+            }
+          },
+          "relative_loss_change_percent": -1.3349790559359587
+        },
+        {
+          "baseline": {
+            "label": "baseline",
+            "scenario": "building_train_8/phoenix_4",
+            "steps": 8640,
+            "score": 0.009923425311112791,
+            "config_sha256": "d418483137e2646bd45b235474cdf98d7043540d729b1c40fead2d227efb71c3",
+            "notebook_sha256": "f84d14034f040d2830b795ffdcdd88302427bc558722dc0586379dc17fe5516d",
+            "min_zone_k": 293.06646728515625,
+            "loss_components": {
+              "comfort": 1.5926334349892892e-07,
+              "energy_cost": 0.00801409254451704,
+              "carbon": 0.0019091735074407243
+            }
+          },
+          "candidate": {
+            "label": "warm_weather_cooling",
+            "scenario": "building_train_8/phoenix_4",
+            "steps": 8640,
+            "score": 0.009822123952380935,
+            "config_sha256": "d418483137e2646bd45b235474cdf98d7043540d729b1c40fead2d227efb71c3",
+            "notebook_sha256": "6c1f35a7cd7baa9ae1215c64a1143be60accd9777adecc79edef031bb1540549",
+            "min_zone_k": 292.950439453125,
+            "loss_components": {
+              "comfort": 3.247348150049827e-06,
+              "energy_cost": 0.007929363641357854,
+              "carbon": 0.001889512953926837
+            }
+          },
+          "relative_loss_change_percent": -1.020830565615416
+        }
+      ],
+      "weekly_scenarios": 4,
+      "weekly_baseline_mean": 0.015278448526324548,
+      "weekly_candidate_mean": 0.015259089407927766
+    },
+    "shorter_preheat": {
+      "pairs": [
+        {
+          "baseline": {
+            "label": "baseline",
+            "scenario": "building_train_1/fairbanks_1",
+            "steps": 2016,
+            "score": 0.04002854626958016,
+            "config_sha256": "81f3fbcd5657e7afe2eb098a340334c667a77c1aa188b158a64ec9fb9d36d9d3",
+            "notebook_sha256": "f84d14034f040d2830b795ffdcdd88302427bc558722dc0586379dc17fe5516d",
+            "min_zone_k": 265.9943542480469,
+            "loss_components": {
+              "comfort": 0.0005165171527110605,
+              "energy_cost": 0.011065902522513877,
+              "carbon": 0.028446126541085682
+            }
+          },
+          "candidate": {
+            "label": "shorter_preheat",
+            "scenario": "building_train_1/fairbanks_1",
+            "steps": 2016,
+            "score": 0.04002388158071173,
+            "config_sha256": "81f3fbcd5657e7afe2eb098a340334c667a77c1aa188b158a64ec9fb9d36d9d3",
+            "notebook_sha256": "1a6ecfd67cd6d4d1be8c72ca03b14573ebabf54d829b171fcbef7995cb59a224",
+            "min_zone_k": 265.99786376953125,
+            "loss_components": {
+              "comfort": 0.0005178163243752599,
+              "energy_cost": 0.011063370987802952,
+              "carbon": 0.028442694262776142
+            }
+          },
+          "relative_loss_change_percent": -0.011653405639600045
+        },
+        {
+          "baseline": {
+            "label": "baseline",
+            "scenario": "building_train_7/denver_5",
+            "steps": 2016,
+            "score": 0.002795973493737129,
+            "config_sha256": "c53f81087a39cf7faa093399097f6e0e7d4d5e1f7ae65ef73be79d1d696b1584",
+            "notebook_sha256": "f84d14034f040d2830b795ffdcdd88302427bc558722dc0586379dc17fe5516d",
+            "min_zone_k": 291.65228271484375,
+            "loss_components": {
+              "comfort": 0.00014456588858630993,
+              "energy_cost": 0.001951890806036055,
+              "carbon": 0.0006995168014443155
+            }
+          },
+          "candidate": {
+            "label": "shorter_preheat",
+            "scenario": "building_train_7/denver_5",
+            "steps": 2016,
+            "score": 0.002795973493737129,
+            "config_sha256": "c53f81087a39cf7faa093399097f6e0e7d4d5e1f7ae65ef73be79d1d696b1584",
+            "notebook_sha256": "1a6ecfd67cd6d4d1be8c72ca03b14573ebabf54d829b171fcbef7995cb59a224",
+            "min_zone_k": 291.65228271484375,
+            "loss_components": {
+              "comfort": 0.00014456588858630993,
+              "energy_cost": 0.001951890806036055,
+              "carbon": 0.0006995168014443155
+            }
+          },
+          "relative_loss_change_percent": 0.0
+        },
+        {
+          "baseline": {
+            "label": "baseline",
+            "scenario": "building_train_8/fairbanks_8",
+            "steps": 8640,
+            "score": 0.021639731406831845,
+            "config_sha256": "ac9922969ca960f9e6d2aceef16f7b1b80a1ebddad7f5dd5e234bd8d0307557b",
+            "notebook_sha256": "f84d14034f040d2830b795ffdcdd88302427bc558722dc0586379dc17fe5516d",
+            "min_zone_k": 267.2392578125,
+            "loss_components": {
+              "comfort": 0.00021766987750327065,
+              "energy_cost": 0.005666415436926733,
+              "carbon": 0.015755646093085565
+            }
+          },
+          "candidate": {
+            "label": "shorter_preheat",
+            "scenario": "building_train_8/fairbanks_8",
+            "steps": 8640,
+            "score": 0.021653117438481112,
+            "config_sha256": "ac9922969ca960f9e6d2aceef16f7b1b80a1ebddad7f5dd5e234bd8d0307557b",
+            "notebook_sha256": "1a6ecfd67cd6d4d1be8c72ca03b14573ebabf54d829b171fcbef7995cb59a224",
+            "min_zone_k": 267.239013671875,
+            "loss_components": {
+              "comfort": 0.00023070392015836673,
+              "energy_cost": 0.005666819616483694,
+              "carbon": 0.01575559389758348
+            }
+          },
+          "relative_loss_change_percent": 0.061858585014795686
+        }
+      ],
+      "weekly_scenarios": 2,
+      "weekly_baseline_mean": 0.021412259881658645,
+      "weekly_candidate_mean": 0.02140992753722443
+    },
+    "sustained_heat_cooling": {
+      "pairs": [
+        {
+          "baseline": {
+            "label": "baseline",
+            "scenario": "building_train_1/fairbanks_1",
+            "steps": 2016,
+            "score": 0.04002854626958016,
+            "config_sha256": "81f3fbcd5657e7afe2eb098a340334c667a77c1aa188b158a64ec9fb9d36d9d3",
+            "notebook_sha256": "f84d14034f040d2830b795ffdcdd88302427bc558722dc0586379dc17fe5516d",
+            "min_zone_k": 265.9943542480469,
+            "loss_components": {
+              "comfort": 0.0005165171527110605,
+              "energy_cost": 0.011065902522513877,
+              "carbon": 0.028446126541085682
+            }
+          },
+          "candidate": {
+            "label": "sustained_heat_cooling",
+            "scenario": "building_train_1/fairbanks_1",
+            "steps": 2016,
+            "score": 0.04002854626958016,
+            "config_sha256": "81f3fbcd5657e7afe2eb098a340334c667a77c1aa188b158a64ec9fb9d36d9d3",
+            "notebook_sha256": "ad05de8f6bc44b5866eafbbd42c78d938146140d28c9ff86ef9fdb000f5a6fa1",
+            "min_zone_k": 265.9943542480469,
+            "loss_components": {
+              "comfort": 0.0005165171527110605,
+              "energy_cost": 0.011065902522513877,
+              "carbon": 0.028446126541085682
+            }
+          },
+          "relative_loss_change_percent": 0.0
+        },
+        {
+          "baseline": {
+            "label": "baseline",
+            "scenario": "building_train_1/phoenix_5",
+            "steps": 2016,
+            "score": 0.012512346498702134,
+            "config_sha256": "1c9d3e36b0cd5604995fa3a37281b59e653626d3b16638c27056f4d854d06283",
+            "notebook_sha256": "f84d14034f040d2830b795ffdcdd88302427bc558722dc0586379dc17fe5516d",
+            "min_zone_k": 294.0,
+            "loss_components": {
+              "comfort": 0.0,
+              "energy_cost": 0.01015146242872929,
+              "carbon": 0.0023608840805406667
+            }
+          },
+          "candidate": {
+            "label": "sustained_heat_cooling",
+            "scenario": "building_train_1/phoenix_5",
+            "steps": 2016,
+            "score": 0.012336204692681508,
+            "config_sha256": "1c9d3e36b0cd5604995fa3a37281b59e653626d3b16638c27056f4d854d06283",
+            "notebook_sha256": "ad05de8f6bc44b5866eafbbd42c78d938146140d28c9ff86ef9fdb000f5a6fa1",
+            "min_zone_k": 294.0,
+            "loss_components": {
+              "comfort": 1.901257449043485e-08,
+              "energy_cost": 0.010008928440238957,
+              "carbon": 0.0023272572485294675
+            }
+          },
+          "relative_loss_change_percent": -1.4077439914159773
+        },
+        {
+          "baseline": {
+            "label": "baseline",
+            "scenario": "building_train_2/singapore_1",
+            "steps": 2016,
+            "score": 0.004350853619019377,
+            "config_sha256": "a89f131416ddeffd8c001fc83a01737cef516df5a8c79294aad58f9c1f8f3200",
+            "notebook_sha256": "f84d14034f040d2830b795ffdcdd88302427bc558722dc0586379dc17fe5516d",
+            "min_zone_k": 294.0,
+            "loss_components": {
+              "comfort": 8.620224889455129e-08,
+              "energy_cost": 0.003488754774548754,
+              "carbon": 0.0008620126463606474
+            }
+          },
+          "candidate": {
+            "label": "sustained_heat_cooling",
+            "scenario": "building_train_2/singapore_1",
+            "steps": 2016,
+            "score": 0.004314623736084806,
+            "config_sha256": "a89f131416ddeffd8c001fc83a01737cef516df5a8c79294aad58f9c1f8f3200",
+            "notebook_sha256": "ad05de8f6bc44b5866eafbbd42c78d938146140d28c9ff86ef9fdb000f5a6fa1",
+            "min_zone_k": 294.0,
+            "loss_components": {
+              "comfort": 1.589113752881335e-05,
+              "energy_cost": 0.003447184777275781,
+              "carbon": 0.0008515478135334902
+            }
+          },
+          "relative_loss_change_percent": -0.8327074663278644
+        },
+        {
+          "baseline": {
+            "label": "baseline",
+            "scenario": "building_train_7/denver_5",
+            "steps": 2016,
+            "score": 0.002795973493737129,
+            "config_sha256": "c53f81087a39cf7faa093399097f6e0e7d4d5e1f7ae65ef73be79d1d696b1584",
+            "notebook_sha256": "f84d14034f040d2830b795ffdcdd88302427bc558722dc0586379dc17fe5516d",
+            "min_zone_k": 291.65228271484375,
+            "loss_components": {
+              "comfort": 0.00014456588858630993,
+              "energy_cost": 0.001951890806036055,
+              "carbon": 0.0006995168014443155
+            }
+          },
+          "candidate": {
+            "label": "sustained_heat_cooling",
+            "scenario": "building_train_7/denver_5",
+            "steps": 2016,
+            "score": 0.002795973493737129,
+            "config_sha256": "c53f81087a39cf7faa093399097f6e0e7d4d5e1f7ae65ef73be79d1d696b1584",
+            "notebook_sha256": "ad05de8f6bc44b5866eafbbd42c78d938146140d28c9ff86ef9fdb000f5a6fa1",
+            "min_zone_k": 291.65228271484375,
+            "loss_components": {
+              "comfort": 0.00014456588858630993,
+              "energy_cost": 0.001951890806036055,
+              "carbon": 0.0006995168014443155
+            }
+          },
+          "relative_loss_change_percent": 0.0
+        },
+        {
+          "baseline": {
+            "label": "baseline",
+            "scenario": "building_train_7/phoenix_3",
+            "steps": 2016,
+            "score": 0.004648172825830169,
+            "config_sha256": "622f101bf5831db2d055a4dc7f58c18541638db73f29dda0b238401a044900ef",
+            "notebook_sha256": "f84d14034f040d2830b795ffdcdd88302427bc558722dc0586379dc17fe5516d",
+            "min_zone_k": 293.2468566894531,
+            "loss_components": {
+              "comfort": 9.745392980751903e-05,
+              "energy_cost": 0.0036406038649176276,
+              "carbon": 0.0009101150339127286
+            }
+          },
+          "candidate": {
+            "label": "sustained_heat_cooling",
+            "scenario": "building_train_7/phoenix_3",
+            "steps": 2016,
+            "score": 0.004647446019336914,
+            "config_sha256": "622f101bf5831db2d055a4dc7f58c18541638db73f29dda0b238401a044900ef",
+            "notebook_sha256": "ad05de8f6bc44b5866eafbbd42c78d938146140d28c9ff86ef9fdb000f5a6fa1",
+            "min_zone_k": 293.2708435058594,
+            "loss_components": {
+              "comfort": 0.0001102670914595667,
+              "energy_cost": 0.0036296911717380747,
+              "carbon": 0.0009074877589321816
+            }
+          },
+          "relative_loss_change_percent": -0.015636391341034006
+        },
+        {
+          "baseline": {
+            "label": "baseline",
+            "scenario": "building_train_8/singapore_7",
+            "steps": 2016,
+            "score": 0.005776927843278769,
+            "config_sha256": "d1faa8d5d6292a9c01568f149001f7aaa6070502bf4ebce0000108845b057d27",
+            "notebook_sha256": "f84d14034f040d2830b795ffdcdd88302427bc558722dc0586379dc17fe5516d",
+            "min_zone_k": 294.0,
+            "loss_components": {
+              "comfort": 0.0,
+              "energy_cost": 0.004607658149333959,
+              "carbon": 0.001169269692495403
+            }
+          },
+          "candidate": {
+            "label": "sustained_heat_cooling",
+            "scenario": "building_train_8/singapore_7",
+            "steps": 2016,
+            "score": 0.005699807066494465,
+            "config_sha256": "d1faa8d5d6292a9c01568f149001f7aaa6070502bf4ebce0000108845b057d27",
+            "notebook_sha256": "ad05de8f6bc44b5866eafbbd42c78d938146140d28c9ff86ef9fdb000f5a6fa1",
+            "min_zone_k": 294.0,
+            "loss_components": {
+              "comfort": 0.0,
+              "energy_cost": 0.004546087689825416,
+              "carbon": 0.0011537193847960304
+            }
+          },
+          "relative_loss_change_percent": -1.3349790559359587
+        },
+        {
+          "baseline": {
+            "label": "baseline",
+            "scenario": "building_train_8/phoenix_4",
+            "steps": 8640,
+            "score": 0.009923425311112791,
+            "config_sha256": "d418483137e2646bd45b235474cdf98d7043540d729b1c40fead2d227efb71c3",
+            "notebook_sha256": "f84d14034f040d2830b795ffdcdd88302427bc558722dc0586379dc17fe5516d",
+            "min_zone_k": 293.06646728515625,
+            "loss_components": {
+              "comfort": 1.5926334349892892e-07,
+              "energy_cost": 0.00801409254451704,
+              "carbon": 0.0019091735074407243
+            }
+          },
+          "candidate": {
+            "label": "sustained_heat_cooling",
+            "scenario": "building_train_8/phoenix_4",
+            "steps": 8640,
+            "score": 0.009823484044552432,
+            "config_sha256": "d418483137e2646bd45b235474cdf98d7043540d729b1c40fead2d227efb71c3",
+            "notebook_sha256": "ad05de8f6bc44b5866eafbbd42c78d938146140d28c9ff86ef9fdb000f5a6fa1",
+            "min_zone_k": 292.950439453125,
+            "loss_components": {
+              "comfort": 3.285433014955035e-06,
+              "energy_cost": 0.007930766319564448,
+              "carbon": 0.001889432290619922
+            }
+          },
+          "relative_loss_change_percent": -1.0071246915965615
+        }
+      ],
+      "weekly_scenarios": 4,
+      "weekly_baseline_mean": 0.015278448526324548,
+      "weekly_candidate_mean": 0.015215132880623317
+    }
+  }
+}

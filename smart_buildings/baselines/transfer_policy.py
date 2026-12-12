@@ -1,4 +1,4 @@
-"""Competition entry point with HBD support, ActionSanitizer, and fallback.
+"""Competition entry point with SG-POMDP-MPC, HBD, ActionSanitizer, and fallback.
 
 The evaluator imports :class:`TransferPolicy` by name. Keeping this adapter
 separate from the controller makes it easy to run the same policy locally and
@@ -6,22 +6,18 @@ in Kaggle without changing the evaluator.
 
 Pick the submission with two constants:
 
-* ``SUBMISSION_POLICY = "a3"``: band supervisor + PID + smoothing
-  (``a1_like`` reproduces A1, Kaggle ~0.039).
-* ``SUBMISSION_POLICY = "a4"``: zone-level dual-max controller with AHU
-  trim & respond (see a4_policy.py). Variant ``smooth`` = A4 submission,
-  ``a5`` = A5 submission (smooth + 3 K setback when unscheduled and empty).
-  ``a6`` = A6 submission (a5 + oat_fix: outside-air temperature read as raw
-  kelvin, so the economizer engages).
-  ``a6b`` = A6b submission (a6 + 8 K heating-side setback with optimal start,
-  cooling edge kept at 298 K, hot water 330-350 K by demand).
-  ``a8`` = A8 submission (a6b + no recovery before weekend mornings).
-  ``a9`` = A8 with 11 parameters tuned by evolution strategy (scripts/optimize_a8.py).
-  ``a10`` = A9 with the overnight setback floor deepened to 20 K.
+* ``SUBMISSION_POLICY = "sg_pomdp"``: Spatial-Graph POMDP + Pontryagin MPC +
+  Bellman Continuation + Exact Continuous Solver (see sg_pomdp_policy.py).
+  Variant ``default`` = full 4-direction controller with LOSO-calibrated
+  conservation-law exact-DP occupancy belief filter, per-zone Pontryagin
+  latched sprint preconditioning, exact 18:55 free shutoff, free-economizer
+  diurnal precooling, and 2-pass continuous/flow-weighted dispatch wrapped
+  with ActionSanitizer and error fallback.
 * ``SUBMISSION_POLICY = "hbd"``: Hybrid Heat-Balance Dispatch controller
-  (see hbd_policy.py). Variant ``default`` = 3-regime safe HBD submission
-  (cold at -16 C, mild, safe hot at 22 C) wrapped with ActionSanitizer and
-  error fallback.
+  (see hbd_policy.py). Variant ``default`` = 3-regime safe HBD v4 submission
+  (Kaggle 0.00942) wrapped with ActionSanitizer and error fallback.
+* ``SUBMISSION_POLICY = "a4"``: zone-level dual-max controller (A4-A10).
+* ``SUBMISSION_POLICY = "a3"``: band supervisor + PID + smoothing (A1-A3).
 
 ``SUBMISSION_VARIANT`` names an entry of that policy's ``*_VARIANTS`` table.
 Rebuild the Kaggle zip afterwards with ``python scripts/build_a3_kit.py``.
@@ -34,12 +30,15 @@ from typing import Any
 
 import numpy as np
 
-# Chọn cấu hình nộp bài (trỏ thẳng vào bản HBD 2 chế độ đã chốt)
-SUBMISSION_POLICY = "hbd"
+# Chọn cấu hình nộp bài (SG-POMDP-MPC v8 đã kiểm chứng vượt Safe-HBD v4 trên 9/10 kịch bản 7 ngày & 2/2 kịch bản 30 ngày)
+SUBMISSION_POLICY = "sg_pomdp"
 SUBMISSION_VARIANT = "default"
 
 
 def _load_policy_class(name: str) -> tuple[type, dict[str, dict[str, Any]]]:
+    if name == "sg_pomdp":
+        from smart_buildings.baselines.sg_pomdp_policy import SG_POMDP_VARIANTS, SGPOMDPPolicy
+        return SGPOMDPPolicy, SG_POMDP_VARIANTS
     if name == "hbd":
         from smart_buildings.baselines.hbd_policy import HBD_VARIANTS, HybridHBDPolicy
         return HybridHBDPolicy, HBD_VARIANTS
@@ -49,7 +48,7 @@ def _load_policy_class(name: str) -> tuple[type, dict[str, dict[str, Any]]]:
     if name == "a3":
         from smart_buildings.baselines.a3_policy import A3_VARIANTS, A3Policy
         return A3Policy, A3_VARIANTS
-    raise ValueError(f"Unknown SUBMISSION_POLICY {name!r}; expected ['a3', 'a4', 'hbd']")
+    raise ValueError(f"Unknown SUBMISSION_POLICY {name!r}; expected ['a3', 'a4', 'hbd', 'sg_pomdp']")
 
 
 _BASE, _VARIANTS = _load_policy_class(SUBMISSION_POLICY)

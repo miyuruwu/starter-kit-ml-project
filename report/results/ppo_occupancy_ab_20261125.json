@@ -1,0 +1,121 @@
+{
+  "protocol": {
+    "train": {
+      "building": "building_train_1",
+      "weather": "fairbanks_1",
+      "steps": 10240,
+      "episode_steps": 2016,
+      "seed": 42,
+      "reward_scale": 1.0
+    },
+    "occupancy_scales": {
+      "raw": 1.0,
+      "scaled": 125.0
+    },
+    "validation": {
+      "scenarios": [
+        [
+          "building_train_1",
+          "phoenix_5"
+        ],
+        [
+          "building_train_2",
+          "fairbanks_2"
+        ],
+        [
+          "building_train_4",
+          "singapore_3"
+        ]
+      ],
+      "steps_per_policy": 2016,
+      "prediction": "deterministic",
+      "selection_metric": "mean raw reward delta vs PID, equal scenario weights"
+    },
+    "runtime": {
+      "python": "3.12.16",
+      "torch": "2.15.0",
+      "stable-baselines3": "2.9.2",
+      "numpy": "2.0.2",
+      "numba": "0.60.0",
+      "gymnasium": "1.2.0"
+    }
+  },
+  "training": {
+    "raw": {
+      "completed_episodes": 5,
+      "episode_rewards": [
+        -476.486132,
+        -469.250427,
+        -480.996279,
+        -466.469269,
+        -474.127637
+      ],
+      "mean_episode_reward": -473.4659488,
+      "last_completed_episode_elapsed_seconds": 754.234628,
+      "checkpoint": "results/rl/occupancy_ab_20261125/training/raw/final_model.zip"
+    },
+    "scaled": {
+      "completed_episodes": 5,
+      "episode_rewards": [
+        -473.843426,
+        -470.603774,
+        -472.190635,
+        -459.725818,
+        -467.100678
+      ],
+      "mean_episode_reward": -468.6928662,
+      "last_completed_episode_elapsed_seconds": 755.212547,
+      "checkpoint": "results/rl/occupancy_ab_20261125/training/scaled/final_model.zip"
+    }
+  },
+  "validation": [
+    {
+      "scenario": "building_train_1/phoenix_5",
+      "steps": 2016,
+      "total_rewards": {
+        "pid": -305.85623124591075,
+        "raw": -300.0288952267729,
+        "scaled": -300.589283710171
+      },
+      "raw_minus_pid": 5.827336019137874,
+      "scaled_minus_pid": 5.266947535739746,
+      "scaled_minus_raw": -0.5603884833981283
+    },
+    {
+      "scenario": "building_train_2/fairbanks_2",
+      "steps": 2016,
+      "total_rewards": {
+        "pid": -217.83995840116404,
+        "raw": -219.87726701726206,
+        "scaled": -220.29638335923664
+      },
+      "raw_minus_pid": -2.0373086160980165,
+      "scaled_minus_pid": -2.4564249580726027,
+      "scaled_minus_raw": -0.41911634197458625
+    },
+    {
+      "scenario": "building_train_4/singapore_3",
+      "steps": 2016,
+      "total_rewards": {
+        "pid": -97.85398611234268,
+        "raw": -97.15618873416679,
+        "scaled": -85.33712454077613
+      },
+      "raw_minus_pid": 0.6977973781758919,
+      "scaled_minus_pid": 12.516861571566551,
+      "scaled_minus_raw": 11.819064193390659
+    }
+  ],
+  "mean_delta_per_scenario": {
+    "raw_minus_pid": 1.4959415937385832,
+    "scaled_minus_pid": 5.109128049744565,
+    "scaled_minus_raw": 3.6131864560059817
+  },
+  "mean_delta_per_step": {
+    "raw_minus_pid": 0.0007420345207036623,
+    "scaled_minus_pid": 0.002534289707214566,
+    "scaled_minus_raw": 0.0017922551865109037
+  },
+  "higher_mean_reward_arm": "scaled",
+  "higher_mean_reward_occupancy_scale": 125.0
+}

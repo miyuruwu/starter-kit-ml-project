@@ -30,6 +30,7 @@ REQUIRED = (
     "smart_buildings/baselines/a3_policy.py",
     "smart_buildings/baselines/a4_policy.py",
     "smart_buildings/baselines/hbd_policy.py",
+    "smart_buildings/baselines/sg_pomdp_policy.py",
     "smart_buildings/baselines/transfer_policy.py",
 )
 

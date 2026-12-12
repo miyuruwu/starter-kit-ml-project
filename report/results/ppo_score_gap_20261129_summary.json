@@ -1,0 +1,185 @@
+{
+  "shipped_30_scenario_reference_scores": {
+    "bang_bang": 0.22520252359452517,
+    "fixed_setpoint": 0.06591520659255151,
+    "pid": 0.06735578057529719,
+    "pid_water": 0.05414129648076271,
+    "best_shipped_per_scenario": 0.047284626053535665
+  },
+  "replay_4_scenario_mean": {
+    "pid_ppo": {
+      "score": 0.0751432981659859,
+      "parts": {
+        "comfort": 0.053462578569120234,
+        "energy_cost": 0.01188307079759511,
+        "carbon": 0.009797648819177263
+      }
+    },
+    "pid_water": {
+      "score": 0.06547421405854838,
+      "parts": {
+        "comfort": 0.044415304254158364,
+        "energy_cost": 0.011009036344040404,
+        "carbon": 0.010049873474956355
+      }
+    }
+  },
+  "replay_runs": {
+    "pid_ppo": [
+      {
+        "scenario": "building_train_5/phoenix_1",
+        "policy": "pid_ppo",
+        "steps": 2016,
+        "total_reward": -123.24781519273529,
+        "score": 0.06113482896465044,
+        "weights": {
+          "comfort": 0.6,
+          "energy_cost": 0.2,
+          "carbon": 0.2
+        },
+        "parts": {
+          "comfort": 0.04732269113827943,
+          "energy_cost": 0.007265384641262546,
+          "carbon": 0.006546753313234635
+        },
+        "occupied_steps": 780,
+        "unoccupied_energy_and_carbon_loss": 0.00014940283777717029
+      },
+      {
+        "scenario": "building_train_7/denver_5",
+        "policy": "pid_ppo",
+        "steps": 2016,
+        "total_reward": -33.06196074731997,
+        "score": 0.016399782116726176,
+        "weights": {
+          "comfort": 0.6,
+          "energy_cost": 0.2,
+          "carbon": 0.2
+        },
+        "parts": {
+          "comfort": 0.012836782127323242,
+          "energy_cost": 0.002866469511435652,
+          "carbon": 0.0006965304595998164
+        },
+        "occupied_steps": 621,
+        "unoccupied_energy_and_carbon_loss": 0.000621362098555105
+      },
+      {
+        "scenario": "building_train_8/singapore_7",
+        "policy": "pid_ppo",
+        "steps": 2016,
+        "total_reward": -235.14564532088116,
+        "score": 0.11663970502027836,
+        "weights": {
+          "comfort": 0.6,
+          "energy_cost": 0.2,
+          "carbon": 0.2
+        },
+        "parts": {
+          "comfort": 0.07222986541472934,
+          "energy_cost": 0.028338301130468768,
+          "carbon": 0.016071538584069414
+        },
+        "occupied_steps": 780,
+        "unoccupied_energy_and_carbon_loss": 0.0015676026303567813
+      },
+      {
+        "scenario": "building_train_2/fairbanks_2",
+        "policy": "pid_ppo",
+        "steps": 2016,
+        "total_reward": -214.5001351495739,
+        "score": 0.10639887656228865,
+        "weights": {
+          "comfort": 0.6,
+          "energy_cost": 0.2,
+          "carbon": 0.2
+        },
+        "parts": {
+          "comfort": 0.08146097559614893,
+          "energy_cost": 0.009062127907213478,
+          "carbon": 0.015875772919805187
+        },
+        "occupied_steps": 780,
+        "unoccupied_energy_and_carbon_loss": 0.007610020731272739
+      }
+    ],
+    "pid_water": [
+      {
+        "scenario": "building_train_5/phoenix_1",
+        "policy": "pid_water",
+        "steps": 2016,
+        "total_reward": -64.80956765755946,
+        "score": 0.032147603004741794,
+        "weights": {
+          "comfort": 0.6,
+          "energy_cost": 0.2,
+          "carbon": 0.2
+        },
+        "parts": {
+          "comfort": 0.03121056262087739,
+          "energy_cost": 0.0005032490361158025,
+          "carbon": 0.00043379139469275195
+        },
+        "occupied_steps": 780,
+        "unoccupied_energy_and_carbon_loss": 9.442548777394497e-06
+      },
+      {
+        "scenario": "building_train_7/denver_5",
+        "policy": "pid_water",
+        "steps": 2016,
+        "total_reward": -32.7919685691013,
+        "score": 0.016265857425149455,
+        "weights": {
+          "comfort": 0.6,
+          "energy_cost": 0.2,
+          "carbon": 0.2
+        },
+        "parts": {
+          "comfort": 0.012798051833938407,
+          "energy_cost": 0.0028065499319281017,
+          "carbon": 0.0006612556746938309
+        },
+        "occupied_steps": 621,
+        "unoccupied_energy_and_carbon_loss": 0.0006134169912954911
+      },
+      {
+        "scenario": "building_train_8/singapore_7",
+        "policy": "pid_water",
+        "steps": 2016,
+        "total_reward": -156.0778215532191,
+        "score": 0.07741955434187456,
+        "weights": {
+          "comfort": 0.6,
+          "energy_cost": 0.2,
+          "carbon": 0.2
+        },
+        "parts": {
+          "comfort": 0.04746579539822568,
+          "energy_cost": 0.02075614633781482,
+          "carbon": 0.009197612496981963
+        },
+        "occupied_steps": 780,
+        "unoccupied_energy_and_carbon_loss": 0.0011801536732939043
+      },
+      {
+        "scenario": "building_train_2/fairbanks_2",
+        "policy": "pid_water",
+        "steps": 2016,
+        "total_reward": -274.3047043882543,
+        "score": 0.13606384146242773,
+        "weights": {
+          "comfort": 0.6,
+          "energy_cost": 0.2,
+          "carbon": 0.2
+        },
+        "parts": {
+          "comfort": 0.08618680716359199,
+          "energy_cost": 0.019970200070302892,
+          "carbon": 0.029906834333456873
+        },
+        "occupied_steps": 780,
+        "unoccupied_energy_and_carbon_loss": 0.015499541935874038
+      }
+    ]
+  }
+}

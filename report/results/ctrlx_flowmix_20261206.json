@@ -1,0 +1,212 @@
+{
+  "baseline_kaggle_script_version_id": 376764167,
+  "baseline_kaggle_submission": 59214575,
+  "baseline_kaggle_public_score": 0.00983,
+  "optimized_kaggle_score": null,
+  "training_checkpoint": null,
+  "baseline_sha256": "0781432010ad40a0783e69652330acd0ea04ca65b0d34080d990f55400cbed43",
+  "trial_sha256": "bb2c645c1bee312982e23e051b25485fc54dfa4dc997799d249ecccfc47451b6",
+  "optimized_sha256": "04548c8082bf8b1770437f1382c2380425d43fbdd1b3635fb8bc5845e3d25cf2",
+  "screen": {
+    "steps_per_rollout": 1152,
+    "occupancy_seed_override": null,
+    "baseline": 0.008834140714262266,
+    "optimized": 0.00881882142758804,
+    "loss_change_percent": -0.1734100369206626,
+    "lower_loss": 5,
+    "same_loss": 1,
+    "higher_loss": 0,
+    "scenarios": [
+      {
+        "scenario": "building_train_4/denver_2",
+        "baseline": 0.004160937888469916,
+        "optimized": 0.0041486928596630905,
+        "loss_change_percent": -0.294285306222819,
+        "comfort_before": 0.00011248611891145901,
+        "comfort_after": 0.00010585151621456857,
+        "min_zone_k_before": 281.3170471191406,
+        "min_zone_k_after": 281.3170471191406,
+        "identical_actions": false,
+        "baseline_result": "results/rl/ctrlx_optimization_20261206/1152_steps/baseline/building_train_4/denver_2/result.json",
+        "optimized_result": "results/rl/ctrlx_optimization_20261206/1152_steps/airflow/building_train_4/denver_2/result.json"
+      },
+      {
+        "scenario": "building_train_1/fairbanks_1",
+        "baseline": 0.0311974984782258,
+        "optimized": 0.03112974035330909,
+        "loss_change_percent": -0.21719089100685762,
+        "comfort_before": 0.00013097501804490246,
+        "comfort_after": 0.0001354805073873422,
+        "min_zone_k_before": 279.1308288574219,
+        "min_zone_k_after": 279.13165283203125,
+        "identical_actions": false,
+        "baseline_result": "results/rl/ctrlx_optimization_20261206/1152_steps/baseline/building_train_1/fairbanks_1/result.json",
+        "optimized_result": "results/rl/ctrlx_optimization_20261206/1152_steps/airflow/building_train_1/fairbanks_1/result.json"
+      },
+      {
+        "scenario": "building_train_7/denver_5",
+        "baseline": 0.001916176543463482,
+        "optimized": 0.0019087494606222005,
+        "loss_change_percent": -0.3875990897924786,
+        "comfort_before": 4.170197809928075e-05,
+        "comfort_after": 3.960136294741309e-05,
+        "min_zone_k_before": 291.70794677734375,
+        "min_zone_k_after": 291.70794677734375,
+        "identical_actions": false,
+        "baseline_result": "results/rl/ctrlx_optimization_20261206/1152_steps/baseline/building_train_7/denver_5/result.json",
+        "optimized_result": "results/rl/ctrlx_optimization_20261206/1152_steps/airflow/building_train_7/denver_5/result.json"
+      },
+      {
+        "scenario": "building_train_8/singapore_7",
+        "baseline": 0.006019497412328039,
+        "optimized": 0.006018963171906459,
+        "loss_change_percent": -0.008875166562671843,
+        "comfort_before": 1.643078719985406e-06,
+        "comfort_after": 1.3640872827439901e-06,
+        "min_zone_k_before": 294.0763244628906,
+        "min_zone_k_after": 294.0763244628906,
+        "identical_actions": false,
+        "baseline_result": "results/rl/ctrlx_optimization_20261206/1152_steps/baseline/building_train_8/singapore_7/result.json",
+        "optimized_result": "results/rl/ctrlx_optimization_20261206/1152_steps/airflow/building_train_8/singapore_7/result.json"
+      },
+      {
+        "scenario": "building_train_8/phoenix_4",
+        "baseline": 0.009132906347885082,
+        "optimized": 0.009132906347885082,
+        "loss_change_percent": 0.0,
+        "comfort_before": 1.0891820633792314e-05,
+        "comfort_after": 1.0891820633792314e-05,
+        "min_zone_k_before": 294.07501220703125,
+        "min_zone_k_after": 294.07501220703125,
+        "identical_actions": true,
+        "baseline_result": "results/rl/ctrlx_optimization_20261206/1152_steps/baseline/building_train_8/phoenix_4/result.json",
+        "optimized_result": "results/rl/ctrlx_optimization_20261206/1152_steps/airflow/building_train_8/phoenix_4/result.json"
+      },
+      {
+        "scenario": "building_train_1/atlanta_2",
+        "baseline": 0.0005778276152012848,
+        "optimized": 0.0005738763721423209,
+        "loss_change_percent": -0.68381000752058,
+        "comfort_before": 3.2293699706068924e-06,
+        "comfort_after": 2.659403629460636e-06,
+        "min_zone_k_before": 292.1400451660156,
+        "min_zone_k_after": 292.1404724121094,
+        "identical_actions": false,
+        "baseline_result": "results/rl/ctrlx_optimization_20261206/1152_steps/baseline/building_train_1/atlanta_2/result.json",
+        "optimized_result": "results/rl/ctrlx_optimization_20261206/1152_steps/airflow/building_train_1/atlanta_2/result.json"
+      }
+    ]
+  },
+  "independent": {
+    "steps_per_rollout": 1440,
+    "occupancy_seed_override": 2027,
+    "baseline": 0.005211731853782769,
+    "optimized": 0.0052074142410320845,
+    "loss_change_percent": -0.08284410771346451,
+    "lower_loss": 4,
+    "same_loss": 0,
+    "higher_loss": 0,
+    "scenarios": [
+      {
+        "scenario": "building_train_7/phoenix_3",
+        "baseline": 0.0049418393026523216,
+        "optimized": 0.00494071044474064,
+        "loss_change_percent": -0.022842869679629008,
+        "comfort_before": 1.9367128567099695e-05,
+        "comfort_after": 1.9335465392925265e-05,
+        "min_zone_k_before": 293.83819580078125,
+        "min_zone_k_after": 293.83819580078125,
+        "identical_actions": false,
+        "baseline_result": "results/rl/ctrlx_optimization_20261206/1440_steps/baseline_reseed/building_train_7/phoenix_3/result.json",
+        "optimized_result": "results/rl/ctrlx_optimization_20261206/1440_steps/final_reseed/building_train_7/phoenix_3/result.json"
+      },
+      {
+        "scenario": "building_train_5/atlanta_6",
+        "baseline": 0.004839726156981467,
+        "optimized": 0.004838959468280437,
+        "loss_change_percent": -0.015841571943564503,
+        "comfort_before": 1.3508083600468626e-05,
+        "comfort_after": 1.3706121635861382e-05,
+        "min_zone_k_before": 294.06158447265625,
+        "min_zone_k_after": 294.06158447265625,
+        "identical_actions": false,
+        "baseline_result": "results/rl/ctrlx_optimization_20261206/1440_steps/baseline_reseed/building_train_5/atlanta_6/result.json",
+        "optimized_result": "results/rl/ctrlx_optimization_20261206/1440_steps/final_reseed/building_train_5/atlanta_6/result.json"
+      },
+      {
+        "scenario": "building_train_2/singapore_1",
+        "baseline": 0.004773191816477467,
+        "optimized": 0.0047725360274651196,
+        "loss_change_percent": -0.013739003952939477,
+        "comfort_before": 4.32260429623336e-06,
+        "comfort_after": 4.246113048752185e-06,
+        "min_zone_k_before": 294.0839538574219,
+        "min_zone_k_after": 294.0839538574219,
+        "identical_actions": false,
+        "baseline_result": "results/rl/ctrlx_optimization_20261206/1440_steps/baseline_reseed/building_train_2/singapore_1/result.json",
+        "optimized_result": "results/rl/ctrlx_optimization_20261206/1440_steps/final_reseed/building_train_2/singapore_1/result.json"
+      },
+      {
+        "scenario": "building_train_2/denver_8",
+        "baseline": 0.00629217013901982,
+        "optimized": 0.006277451023642142,
+        "loss_change_percent": -0.23392748531066987,
+        "comfort_before": 0.00013889294369912267,
+        "comfort_after": 0.00014289125682983198,
+        "min_zone_k_before": 281.8125305175781,
+        "min_zone_k_after": 281.8125305175781,
+        "identical_actions": false,
+        "baseline_result": "results/rl/ctrlx_optimization_20261206/1440_steps/baseline_reseed/building_train_2/denver_8/result.json",
+        "optimized_result": "results/rl/ctrlx_optimization_20261206/1440_steps/final_reseed/building_train_2/denver_8/result.json"
+      }
+    ]
+  },
+  "one_month_cold": {
+    "steps_per_rollout": 8640,
+    "occupancy_seed_override": null,
+    "baseline": 0.021798700262403752,
+    "optimized": 0.02178385949352088,
+    "loss_change_percent": -0.06808098053656675,
+    "lower_loss": 1,
+    "same_loss": 0,
+    "higher_loss": 0,
+    "scenarios": [
+      {
+        "scenario": "building_train_8/fairbanks_8",
+        "baseline": 0.021798700262403752,
+        "optimized": 0.02178385949352088,
+        "loss_change_percent": -0.06808098053656675,
+        "comfort_before": 7.948008435633763e-05,
+        "comfort_after": 8.30939452717535e-05,
+        "min_zone_k_before": 277.8177490234375,
+        "min_zone_k_after": 277.815673828125,
+        "identical_actions": false,
+        "baseline_result": "results/rl/ctrlx_optimization_20261206/8640_steps/baseline/building_train_8/fairbanks_8/result.json",
+        "optimized_result": "results/rl/ctrlx_optimization_20261206/8640_steps/airflow/building_train_8/fairbanks_8/result.json"
+      }
+    ]
+  },
+  "extra_partial_run": {
+    "scenario": "building_train_8/denver_6",
+    "steps_planned": 8640,
+    "steps_at_last_paired_log": 2304,
+    "baseline_at_paired_log_rounded": 0.003253933,
+    "optimized_at_paired_log_rounded": 0.003250319,
+    "status": "Stopped both runs to prioritize the paired validation and gateway."
+  },
+  "official_sample_gateway": {
+    "scenario": "building_train_1/atlanta_2",
+    "steps_per_rollout": 8641,
+    "baseline": 0.0027425389271229506,
+    "optimized": 0.0027350822929292917,
+    "loss_change_percent": -0.27188799837678523,
+    "parquets": [
+      "results/kaggle/submission_pid_water/gateway_ctrlx_sustained_heat_notebook_full/submission.parquet",
+      "results/kaggle/submission_pid_water/gateway_optimized_ctrlx_kaggle_full/submission.parquet"
+    ],
+    "parquet_sha256": [
+      "e2ad135dbd0cbcab3ff054a83454b05a994dcfe6914b821f415b8451ac23b805",
+      "39cf13250cfa5aa9e4f3d594b510613588613fc6315366e4ed4eaa1983b5b4b4"
+    ]
+  }
+}

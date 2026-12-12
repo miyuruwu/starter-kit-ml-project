@@ -17,7 +17,6 @@ env/
 
 # Local development notes
 /AGENTS.md
-/RL_PROGRESS.md
 /HANDOVER.md
 /environment_inspection.txt
 
@@ -35,7 +34,7 @@ env/
 # deterministic functions of the timestamp and linear in the energy rate, so
 # that one file lets a different normalisation be scored without re-simulating
 # anything.
-results/
+/results/
 smart_buildings/results/
 
 # Holdout data must never enter this repo. These rules are a backstop in case a
