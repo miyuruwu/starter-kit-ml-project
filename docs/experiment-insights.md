@@ -1,5 +1,7 @@
 # A3 → A4 → A5 → A6: kết quả, insight và chỉ dẫn code
 
+> Tài liệu này phân tích chuỗi A. Các bản sau đó đạt điểm tốt hơn: Safe-HBD v4 (0.00942) và SG-POMDP-MPC (0.00937, bản nộp cuối), xem [báo cáo](../report/README.md).
+
 Metric: trung bình theo scenario của |mean per-step reward|, càng thấp càng tốt.
 Reward `r = 0.6·productivity_regret − 0.2·energy − 0.2·carbon` luôn ≤ 0, nên không có cách bù trừ;
 productivity regret chỉ tính khi tòa nhà có người.

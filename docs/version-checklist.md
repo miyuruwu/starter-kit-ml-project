@@ -142,6 +142,10 @@ Tên A3/A4/A5 trong bảng là các bản đã nộp thực tế (khác kế ho�
 | A6b | **0.01449** (Kaggle, `a4`/`a6b`; −2.7% so với A5); 12 scenario local 0.01320 vs A5 0.01368 (−3.5%), không scenario nào tệ hơn A5 > 2% | | | | 12 scenario phân tầng, 1 tuần | `a6b-kit.zip` (`a4`/`a6b` = A5 + sửa đọc nhiệt độ ngoài trời + setback phía sưởi 8 K với optimal start, trần 298 K, nước nóng theo nhu cầu), base 422ad8d (dirty) | DONE; tốt nhất hiện tại |
 | A7 | không nộp: nới trần làm mát lúc trống lên 302 K kèm optimal start làm mát → phoenix_5 +48%, singapore_4 +41% so với a6b (năng lượng tăng, không chỉ phạt năng suất) | | | | 12 scenario (lượt dừng giữa chừng, 24/36 lượt) | `dual_max_policy.py` biến thể `a7_*` | REJECTED |
 | A8 | **Kaggle 0.01415** (người dùng báo; tốt hơn a6b 0.01449, −2.3%); 12 scenario local **0.01249** vs a6b 0.01320 (−5.3%), vs A5 0.01368 (−8.7%), tốt hơn a6b ở 12/12 | | | | 12 scenario phân tầng, 1 tuần | `a8-kit.zip` (`a4`/`a8` = a6b + không hồi nhiệt trước sáng thứ Bảy, Chủ Nhật), base 422ad8d (dirty) | DONE (Kaggle 0.01415) |
+| A9 | 0.01380 (Kaggle, `a4`/`a9`) | | | | 12 scenario phân tầng, 1 tuần | `kits/a9-kit.zip` | DONE |
+| A14 | 0.01350 (Kaggle, `a4`/`a14_wk`) | | | | | `kits/a14-kit.zip` | DONE |
+| Safe-HBD v4 | 0.00942 (Kaggle, `hbd`/`default`) | | | | | `kits/hbd-kit.zip` | DONE |
+| SG-POMDP-MPC | **0.00937** (Kaggle, `sg_pomdp`/`default`) | | | | 10 scenario, 2016 bước | `kits/sg_pomdp-kit.zip` | DONE; bản nộp cuối |
 
 ## Hướng A/B sau A8 (thử nghiệm, chưa là version nộp)
 
